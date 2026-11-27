@@ -23,6 +23,6 @@ Peak-year attribution uses the first day on which the event reaches its lifetime
 
 The MATLAB table `contribution` gives the properties of each assigned event or fragment. The table `annual` contains one row per year and rule. Frequency counts assigned units. Mean duration and mean event-maximum intensity are unweighted means across those units. At this fully observed point, a year with no assigned events has frequency zero and both means are NaN.
 
-![Annual frequency, mean duration and mean event-maximum intensity under the four rules](annual_attribution.png)
+![Annual frequency, mean duration and mean event-maximum intensity under the four rules](https://github.com/ZijieZhaoMMHW/m_mhw1.0/blob/master/store_figure/annual_attribution.png)
 
 The all-touched-years and clipped-year frequency curves coincide. Each event contributes one count to every year it touches under either rule. Their duration and intensity curves can differ because clipping changes the properties assigned to each year.
