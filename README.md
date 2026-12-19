@@ -51,6 +51,10 @@ Functions
 <td><code>composites()</code></td>
 <td>The function to calculate composites for a particular dataset across a particular index. </td>
 </tr>
+<tr class="odd">
+<td><code>mhw_warming()</code></td>
+<td>Calculate mean peak intensity and duration under background warming using idealised temperature pulses.</td>
+</tr>
 </tbody>
 </table>
 
@@ -206,6 +210,8 @@ Current examples include:
 [EOF analysis on annual MHW cumulative intensity](https://github.com/ZijieZhaoMMHW/m_mhw1.0/blob/master/examples/mhweof_int.md) [(Codes)](https://github.com/ZijieZhaoMMHW/m_mhw1.0/blob/master/examples/mhweof_int.m)
 
 [Comparison for the efficiency biases between `detect` and `detectc`](https://github.com/ZijieZhaoMMHW/m_mhw1.0/blob/master/examples/mhw_efficiency.md) [(Codes)](https://github.com/ZijieZhaoMMHW/m_mhw1.0/blob/master/examples/mhw_efficiency.m)
+
+[Why can MHWs last longer with little change in mean peak intensity?](examples/analytical_warming.md) [(Codes)](examples/analytical_warming.m)
 
 Issues
 --------------------
