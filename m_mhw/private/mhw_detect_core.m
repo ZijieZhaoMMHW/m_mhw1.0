@@ -1,5 +1,5 @@
 function [MHW,mclim,m90,mhw_ts,category_ts,baseline] = mhw_detect_core( ...
-    layout,mexThreads,temp,time,cli_start,cli_end,mhw_start,mhw_end,varargin)
+    layout,cpuThreads,temp,time,cli_start,cli_end,mhw_start,mhw_end,varargin)
 % Shared options, calendar validation and output interface.
 % Adapted from m_mhw 1341beb7f2a9. See LICENSE.txt.
 % Only the public wrappers choose the output format and detector.
@@ -20,13 +20,13 @@ ip.addParameter('ClimTime',time);
 ip.addParameter('percentile','matlab');
 ip.addParameter('Baseline',[]);
 ip.addParameter('BlockSize',1024);
-if mexThreads>0, ip.addParameter('NumThreads',mexThreads); end
+if cpuThreads>0, ip.addParameter('NumThreads',cpuThreads); end
 ip.parse(varargin{:});
 o = ip.Results;
-if mexThreads>0
+if cpuThreads>0
     validateattributes(o.NumThreads,{'numeric'}, ...
         {'scalar','real','finite','integer','>=',1,'<=',8,'nonsparse'},mfilename,'NumThreads');
-    mexThreads = double(o.NumThreads);
+    cpuThreads = double(o.NumThreads);
 end
 o.Event = validatestring(o.Event,{'MHW','MCS','both'});
 o.percentile = validatestring(o.percentile,{'matlab','python'});
@@ -96,12 +96,12 @@ else
     names = {'mhw_onset','mhw_end','mhw_dur','int_max','int_mean', ...
              'int_var','int_cum','xloc','yloc','category'};
 end
-if mexThreads>0
-    if ~isfile(fullfile(fileparts(mfilename('fullpath')),['mhw_engine_mex.' mexext]))
-        error('m_mhw:MexBuild','Run build_mhw_mex once for this platform, or use detect, detectc or detects.');
+if cpuThreads>0
+    if ~isfile(fullfile(fileparts(mfilename('fullpath')),['mhw_engine_cpu.' mexext]))
+        error('m_mhw:CPUBuild','Run build_mhw_cpu once for this platform, or use detect, detectc or detects.');
     end
     if ~isa(o.Threshold,'double') || (~cached && ~isa(o.ClimTemp,'double'))
-        error('m_mhw:MexInput','Use double baseline data and probabilities for MEX. For single baseline data use detect, detectc or detects.');
+        error('m_mhw:CPUInput','Use double baseline data and probabilities for the CPU version. For single baseline data use detect, detectc or detects.');
     end
     % The native engine builds the reference windows and processes both tails.
     w = double(o.WindowHalfWidth);
@@ -118,11 +118,11 @@ if mexThreads>0
     p = o.Threshold;
     if ~python, p = (p*100)/100; end
     outputCode = double(asCells) + 2*double(seriesOnly); % table 0, cell 1, series 2
-    config = [mexThreads double(o.BlockSize) double(isHigh(1)) ...
+    config = [cpuThreads double(o.BlockSize) double(isHigh(1)) ...
         double(mhw_start)-double(time(1)) shift w double(o.smoothPercentileWidth) ...
         double(o.minDuration) double(o.maxGap) outputCode double(python)];
     out = cell(1,max(1,min(nargout,5)));
-    [out{:}] = mhw_engine_mex(temp,clim,calendar,doy,ymd,p,config,cacheC,cacheQ);
+    [out{:}] = mhw_engine_cpu(temp,clim,calendar,doy,ymd,p,config,cacheC,cacheQ);
     if seriesOnly
         MHW = out{1}; % mhw_ts for one output, [] for the original syntax
     else

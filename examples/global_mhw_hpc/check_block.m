@@ -18,8 +18,8 @@ args={sst,t,t(1),datenum(2012,12,31),t(1),t(end)};
 a=detect(args{:});
 b=detect_cpu(args{:},'NumThreads',1);
 c=detect_cpu(args{:},'NumThreads',8);
-assert(isequaln(b,c),'Different MEX results')
-fprintf('Block %d, %d MATLAB events and %d MEX events.\n',block,height(a),height(b))
+assert(isequaln(b,c),'Different detect_cpu results with 1 and 8 threads')
+fprintf('Block %d, %d events from detect and %d from detect_cpu.\n',block,height(a),height(b))
 assert(isequaln(a(:,[1:3 8 9]),b(:,[1:3 8 9])),'Different events')
 fprintf('Identical outputs for each of the ten columns\n')
 disp(arrayfun(@(i)isequaln(a{:,i},b{:,i}),1:10))

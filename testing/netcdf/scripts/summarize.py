@@ -11,10 +11,10 @@ dest.mkdir(exist_ok=True,parents=True)
 labels={
  'old':'m_mhw1.0 detect', 'oldc':'m_mhw1.0 detectc',
  'pure':'m_mhw-dev detect', 'purec':'m_mhw-dev detectc',
- 'mex8':'m_mhw-dev detect_cpu 8T', 'mex8c':'m_mhw-dev detectc_cpu 8T',
- 'mex1':'m_mhw-dev detect_cpu 1T', 'mex1c':'m_mhw-dev detectc_cpu 1T',
- 'mex7':'m_mhw-dev detect_cpu (percentile=python) 8T',
- 'mex7_1':'m_mhw-dev detect_cpu (percentile=python) 1T',
+ 'cpu8':'m_mhw-dev detect_cpu 8T', 'cpu8c':'m_mhw-dev detectc_cpu 8T',
+ 'cpu1':'m_mhw-dev detect_cpu 1T', 'cpu1c':'m_mhw-dev detectc_cpu 1T',
+ 'cpu7':'m_mhw-dev detect_cpu (percentile=python) 8T',
+ 'cpu7_1':'m_mhw-dev detect_cpu (percentile=python) 1T',
  'pure7':'m_mhw-dev detect (percentile=python)',
  'mx_standard_1':'marine-extremes standard 1T','mx_standard_8':'marine-extremes standard 8T',
  'mx_m_mhw_1':'marine-extremes m_mhw 1T','mx_m_mhw_8':'marine-extremes m_mhw 8T',
@@ -24,8 +24,8 @@ runs=pd.concat([pd.read_csv(p) for p in sorted(src.glob('*_times.csv'))],ignore_
 assert set(runs.method)==set(labels),set(labels).symmetric_difference(runs.method)
 assert runs.groupby('method').run.apply(lambda g:sorted(g)==[1,2,3]).all()
 assert runs.groupby('method').events.nunique().eq(1).all()
-type5=['old','oldc','pure','purec','mex8','mex8c','mex1','mex1c']
-type7=['pure7','mex7','mex7_1']
+type5=['old','oldc','pure','purec','cpu8','cpu8c','cpu1','cpu1c']
+type7=['pure7','cpu7','cpu7_1']
 assert runs[runs.method.isin(type5)].equal_all_10_to_old.eq(1).all()
 summary=runs.groupby('method').agg(median_s=('seconds','median'),min_s=('seconds','min'),
  max_s=('seconds','max'),runs=('seconds','size'),events=('events','first'),
@@ -33,7 +33,7 @@ summary=runs.groupby('method').agg(median_s=('seconds','median'),min_s=('seconds
  median_pandas_extra_s=('pandas_extra_s','median'))
 summary['label']=[labels[m] for m in summary.index]
 summary['old_s_over_method_s']=summary.loc['old','median_s']/summary.median_s
-summary['method_s_over_mex8_s']=summary.median_s/summary.loc['mex8','median_s']
+summary['method_s_over_cpu8_s']=summary.median_s/summary.loc['cpu8','median_s']
 summary['median_detection_s']=(runs.seconds-runs.read_s).groupby(runs.method).median()
 keys=['x','y','start','end']
 def catalog(m):
@@ -95,7 +95,7 @@ def compare(m,ref):
         categories_equal=int((match.category_a==match.category_b).sum()))
 pairs=[(m,ref) for ref in ('old','oliver') for m in labels]
 for n in ('1','8'):
-    pairs.extend([('hw3_'+n,'heatwaveR'),('mex'+n,'mx_m_mhw_'+n),
+    pairs.extend([('hw3_'+n,'heatwaveR'),('cpu'+n,'mx_m_mhw_'+n),
                   ('mx_standard_'+n,'pure7'),('mx_m_mhw_'+n,'mx_standard_'+n)])
 overlap=pd.DataFrame([compare(m,ref) for m,ref in pairs])
 overlap.to_csv(dest/'event_overlap.csv',index=False,float_format='%.12g')

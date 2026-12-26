@@ -1,6 +1,6 @@
 // Marine heatwaves and cold spells. GPL-3.0, see LICENSE.txt.
 // The gateway owns all MATLAB API calls. Workers only access plain data,
-// private time series and disjoint output sites. Build with build_mhw_mex.
+// private time series and disjoint output sites. Build with build_mhw_cpu.
 #ifndef NOMINMAX
 #define NOMINMAX
 #endif
@@ -431,7 +431,7 @@ void run(const Plan& p,Output& out,const T* observations) {
 
 void mexFunction(int nlhs,mxArray* out[],int nrhs,const mxArray* in[]) {
     if (nlhs<1 || nlhs>5 || nrhs!=9)
-        mexErrMsgIdAndTxt("m_mhw:MexArguments","Use detect_cpu, detectc_cpu or detects_cpu.");
+        mexErrMsgIdAndTxt("m_mhw:CPUArguments","Use detect_cpu, detectc_cpu or detects_cpu.");
     try {
         const Plan p(in);
         Output result(p,nlhs,out);
@@ -439,8 +439,8 @@ void mexFunction(int nlhs,mxArray* out[],int nrhs,const mxArray* in[]) {
         else run(p,result,mxGetSingles(in[0]));
         if (!p.seriesOnly) out[0]=result.finish(p);
     } catch (const std::exception& e) {
-        mexErrMsgIdAndTxt("m_mhw:MexCompute","%s",e.what());
+        mexErrMsgIdAndTxt("m_mhw:CPUCompute","%s",e.what());
     } catch (...) {
-        mexErrMsgIdAndTxt("m_mhw:MexCompute","Unexpected C++ error.");
+        mexErrMsgIdAndTxt("m_mhw:CPUCompute","Unexpected C++ error.");
     }
 }

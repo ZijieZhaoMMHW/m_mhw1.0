@@ -1,6 +1,6 @@
 function validate_type7(nc,dest)
-%VALIDATE_TYPE7 Compare both MEX layouts directly with m_mhw1.0 (1341beb).
-%   Run setup_mhw and build_mhw_mex from the repository root.
+%VALIDATE_TYPE7 Compare both CPU output layouts directly with m_mhw1.0 (1341beb).
+%   Run setup_mhw and build_mhw_cpu from the repository root.
 %   Add testing to the path. Pass the benchmark NetCDF and a directory for the CSV report.
 x = ncread(nc,'sst');
 t = double(ncread(nc,'time')) + datenum(1982,1,1);

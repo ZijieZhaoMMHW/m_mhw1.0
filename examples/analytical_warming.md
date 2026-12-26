@@ -7,7 +7,7 @@ setup_mhw
 analytical_warming
 ```
 
-Here we use a fixed threshold and calculate the results analytically. This example requires no SST data, additional toolboxes or MEX compilation.
+Here we use a fixed threshold and calculate the results analytically. This example requires no SST data, additional toolboxes or compilation.
 
 ## 1. Warm the same three pulses
 

@@ -1,12 +1,12 @@
 function bench_matlab(nc,dest,dev,legacy,runs,threads)
 %BENCH_MATLAB Time a single native event output from the same NetCDF.
 % Use absolute paths. legacy is the public checkout at 1341beb.
-% The regular run times pure MATLAB and 8-thread MEX. For the MEX-only
-% comparison use -singleCompThread and threads=1 in a separate session.
+% Time pure MATLAB and the CPU version with 8 threads in the regular run.
+% For the one-thread CPU run, start a separate session with -singleCompThread.
 if ~exist(dest,'dir'), mkdir(dest); end
 if nargin<5, runs=3; end
 if nargin<6, threads=8; end
-assert(isscalar(threads) && ismember(threads,[1 8]),'Compare 1 or 8 MEX threads.');
+assert(isscalar(threads) && ismember(threads,[1 8]),'Compare 1 or 8 C++ threads.');
 if threads==1
     assert(maxNumCompThreads==1,'Start MATLAB with -singleCompThread for the one-thread comparison.');
 end
@@ -27,7 +27,7 @@ assert(strcmp(which('detect'),fullfile(core,'detect.m')));
 assert(strcmp(which('detectc'),fullfile(core,'detectc.m')));
 assert(strcmp(which('detect_cpu'),fullfile(core,'detect_cpu.m')));
 assert(strcmp(which('detectc_cpu'),fullfile(core,'detectc_cpu.m')));
-fprintf('MATLAB %s %s. MEX threads: %d\n',version,computer,threads);
+fprintf('MATLAB %s %s. C++ threads: %d\n',version,computer,threads);
 dates={datenum(1982,1,1),datenum(2005,12,31),datenum(1993,1,1),datenum(2016,12,31)};
 native={'NumThreads',threads};
 python={'percentile','python'};
@@ -35,7 +35,7 @@ python={'percentile','python'};
 assert(isequal(size(a),[32,32,12784]) && nnz(~isnan(a(:,:,1)))==941);
 assert(t(1)==dates{1} && t(end)==dates{4} && all(diff(t)==1));
 if threads==1
-    ids={'mex1','mex1c','mex7_1'};
+    ids={'cpu1','cpu1c','cpu7_1'};
     fns={@detect_cpu,@detectc_cpu,@detect_cpu};
     options={native,native,[python native]};
     % Only use the MATLAB catalogues as references outside the timers.
@@ -44,7 +44,7 @@ if threads==1
     step=1;
     logfile=fullfile(dest,'matlab_1_times.csv');
 else
-    ids={'old','oldc','pure','purec','mex8','mex8c','pure7','mex7'};
+    ids={'old','oldc','pure','purec','cpu8','cpu8c','pure7','cpu7'};
     fns={@legacy_detect,@legacy_detectc,@detect,@detectc,@detect_cpu,@detectc_cpu,@detect,@detect_cpu};
     options={{},{},{},{},native,native,python,[python native]};
     step=3;

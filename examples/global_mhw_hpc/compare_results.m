@@ -1,7 +1,7 @@
 function compare_results(folder,blocks)
 %COMPARE_RESULTS Compare all ten event properties and keep the block statistics.
 if nargin<2, blocks=1:512; end
-methods={'matlab','mex1','mex8'};
+methods={'matlab','cpu1','cpu8'};
 pairs=[1 2;1 3;2 3];
 dest=fullfile(folder,'comparison');
 if ~isfolder(dest), mkdir(dest); end

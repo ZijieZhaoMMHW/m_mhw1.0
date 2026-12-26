@@ -2,7 +2,7 @@ function MHW=read_catalogue(folder,method,blocks)
 %READ_CATALOGUE Read selected spatial blocks into a global event table.
 % For example, MHW=read_catalogue(folder,'matlab',142) is off Tasmania.
 % The complete table is large. Here we keep the ten original columns.
-method=validatestring(method,{'matlab','mex1','mex8'});
+method=validatestring(method,{'matlab','cpu1','cpu8'});
 validateattributes(blocks,{'numeric'},{'vector','integer','positive','<=',512})
 assert(length(unique(blocks))==length(blocks),'Each block should appear once.')
 idx=readtable(fullfile(folder,[method '_index.csv']));

@@ -37,7 +37,7 @@ for method={'matlab','python'}
         assert(isequaln(f(a{:},opt{:}), ...
             f(a{:},opt{:},'Baseline',default{6},'NumThreads',uint8(1))));
     end
-    fprintf('PASS all three MEX functions, %s percentile, default and 1 to 8 threads\n',method{1});
+    fprintf('PASS all three CPU functions, %s percentile, default and 1 to 8 threads\n',method{1});
     [E,C,Q,A,K,B]=detect(a{:},opt{:});
     [U,D,P,V,L,F]=detect_cpu(a{:},opt{:},'Baseline',B);
     assert(isequaln({E,C,Q,A,K,B},{U,D,P,V,L,F}));

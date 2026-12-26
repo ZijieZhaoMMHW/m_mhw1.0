@@ -1,6 +1,6 @@
 function merge_results(folder)
 %MERGE_RESULTS Join the 512 blocks and index the event catalogues.
-methods={'matlab','mex1','mex8'};
+methods={'matlab','cpu1','cpu8'};
 pairs=[1 2;1 3;2 3];
 lon=.125:.25:359.875;
 lat=-89.875:.25:89.875;

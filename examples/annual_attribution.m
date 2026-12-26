@@ -4,10 +4,10 @@
 % Tasmania, as in an_example.m, so individual events can be followed.
 % Requires the Statistics and Machine Learning Toolbox.
 
-% Here we use pure MATLAB by default. To use C++ MEX, run build_mhw_mex
+% Here we use pure MATLAB by default. To use the CPU version, run build_mhw_cpu
 % once, comment out the first line below and uncomment the second one.
 detector = @detect;       % Pure MATLAB
-% detector = @detect_cpu; % C++ MEX, up to eight threads
+% detector = @detect_cpu; % CPU (C++), up to eight threads
 
 %% 1. Load daily SST at one grid point
 example_folder = fileparts(mfilename('fullpath'));

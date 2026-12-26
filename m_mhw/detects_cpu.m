@@ -4,7 +4,7 @@ function varargout = detects_cpu(varargin)
 %   [~,mclim,m90,mhw_ts,category_ts,B] = detects_cpu(temp,time,cli_start, ...
 %       cli_end,mhw_start,mhw_end,Name,Value,...)
 %
-%   Run build_mhw_mex first. Use double baseline data and probabilities.
+%   Run build_mhw_cpu first. Use double baseline data and probabilities.
 %   'NumThreads' sets the maximum number of C++ threads (1 to 8, default 8).
 %   For a single CPU per job use 'NumThreads',1.
 %   No Parallel Computing Toolbox is required. The C++ detector writes
@@ -19,6 +19,6 @@ function varargout = detects_cpu(varargin)
 %   Use the same settings as for detect_cpu, including 'Baseline',
 %   'percentile','python' and 'Event','both' (warm first, cold second
 %   along dimension four). For MCSs use 'Event','MCS','Threshold',0.1.
-%   See also DETECTS, DETECT_CPU, DETECTC_CPU, BUILD_MHW_MEX.
+%   See also DETECTS, DETECT_CPU, DETECTC_CPU, BUILD_MHW_CPU.
 [varargout{1:nargout}] = mhw_detect_core('series',8,varargin{:});
 end

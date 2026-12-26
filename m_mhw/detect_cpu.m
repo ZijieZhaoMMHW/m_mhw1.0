@@ -1,8 +1,8 @@
 function varargout = detect_cpu(varargin)
-%DETECT_CPU Detect marine heatwaves or cold spells with C++ MEX.
+%DETECT_CPU Detect marine heatwaves or cold spells with the C++ detector.
 %   [E,C,Q,A,K,B] = detect_cpu(X,T,C0,C1,D0,D1,Name,Value,...)
 %   E is a table. Rows are ordered by x, y and onset.
-%   Run build_mhw_mex first. Use double baseline data and probabilities.
+%   Run build_mhw_cpu first. Use double baseline data and probabilities.
 %   'NumThreads' sets the maximum number of C++ threads (1 to 8, default 8).
 %   For a single CPU per job use 'NumThreads',1.
 %   Both 'matlab' and 'python' percentile rules are available.
@@ -26,6 +26,6 @@ function varargout = detect_cpu(varargin)
 %   Other defaults: WindowHalfWidth 5, smoothPercentileWidth 31,
 %   minDuration 5, maxGap 2 and BlockSize 1024. ClimTemp and ClimTime
 %   default to X and T. Request only E to omit full daily outputs.
-%   See also DETECT, DETECTC, DETECTC_CPU, DETECTS, DETECTS_CPU, BUILD_MHW_MEX.
+%   See also DETECT, DETECTC, DETECTC_CPU, DETECTS, DETECTS_CPU, BUILD_MHW_CPU.
 [varargout{1:nargout}] = mhw_detect_core('table',8,varargin{:});
 end

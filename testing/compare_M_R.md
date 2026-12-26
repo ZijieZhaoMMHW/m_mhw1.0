@@ -1,7 +1,7 @@
 Comparing Outputs from **`m_mhw`** and Python module.
 ==================================================================
 
-> These are earlier comparisons. See the [same-file benchmark](netcdf/README.md) for the current MATLAB, MEX, Python and R results.
+> These are earlier comparisons. See the [same-file benchmark](netcdf/README.md) for the current MATLAB, C++, Python and R results.
 
 Here we provide a comparison between outputs from **`m_mhw`** and [**`marineHeatwaves.py`**](https://github.com/ecjoliver/marineHeatWaves/blob/master/marineHeatWaves.py).Its associated code could be found in the same folder. 
 To simplify the testing process, we choose the `sst_full(1,2)` as the input dataset. 

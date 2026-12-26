@@ -8,7 +8,7 @@ How long does it take to detect marine heatwaves in the global ocean? Here we us
 
 The SST has 1,440 longitudes, 720 latitudes and 15,340 days. Reading the whole array into MATLAB as double precision would take about 127 GB. Here we read only 45 × 45 grid points at a time. We have 512 blocks and each contains the complete time series. This also allows a MHW in December to continue into January.
 
-Firstly, let’s have a look at one block off Tasmania. After [preparing the SST](#3-submitting-the-jobs), start MATLAB in this folder. The MEX files should be compiled on the cluster using the same MATLAB module as in the batch jobs.
+Firstly, let’s have a look at one block off Tasmania. After [preparing the SST](#3-submitting-the-jobs), start MATLAB in this folder. Compile the CPU version on the cluster using the same MATLAB module as in the batch jobs.
 
 ```matlab
 addpath('../../m_mhw')
@@ -32,8 +32,8 @@ What if we submit a large number of jobs and request only one CPU for each of th
 | Method in [global_mhw.m](global_mhw.m) | Function | Parallel tasks | CPUs per task | Blocks per task |
 |---|---|---:|---:|---:|
 | `matlab` | **`detect`** | 64 | 1 | 8 |
-| `mex1` | **`detect_cpu`** with `'NumThreads',1` | 64 | 1 | 8 |
-| `mex8` | **`detect_cpu`** with `'NumThreads',8` | 8 | 8 | 64 |
+| `cpu1` | **`detect_cpu`** with `'NumThreads',1` | 64 | 1 | 8 |
+| `cpu8` | **`detect_cpu`** with `'NumThreads',8` | 8 | 8 | 64 |
 
 [plan_blocks.m](plan_blocks.m) sorts the blocks by the number of ocean points on the first day and reverses every other group of 64. Each task begins at its own position in the list and reads every 64th or every eighth block. We read all the blocks and skip detection where there is no SST. We keep all ocean cells with data, including regions with seasonal sea ice.
 
@@ -59,15 +59,15 @@ squeue -u "$USER"
 [submit_jobs.sh](submit_jobs.sh) submits four dependent jobs. Each starts when the preceding job completes successfully.
 
 1. [Prepare the SST](prepare.sbatch). Check each file’s date, grid and packing. Read each daily field once and rearrange the original integers by spatial block in 42 annual files. [read_block.m](read_block.m) reads the same sections of these files for all three methods, applies the original single precision scale factor and converts the SST to double. Missing values are NaN.
-2. [Check one block](check.sbatch). Compile the C++ MEX once and check the SST, event dates and results from both MEX calls.
-3. [Detect MHWs](run_mhw.sbatch). We run three successive `srun` steps in the same allocation. Each process starts MATLAB with `-singleCompThread`. Only the MEX calls take `NumThreads`. We group the short tasks as suggested in the [HPC3 job examples](https://rcic.uci.edu/slurm/examples.html). Each process reads and writes its own blocks. No MATLAB parallel pool is needed.
+2. [Check one block](check.sbatch). Compile the C++ detector once and check the SST, event dates and results from both `detect_cpu` calls.
+3. [Detect MHWs](run_mhw.sbatch). We run three successive `srun` steps in the same allocation. Each process starts MATLAB with `-singleCompThread`. Only the `detect_cpu` calls take `NumThreads`. We group the short tasks as suggested in the [HPC3 job examples](https://rcic.uci.edu/slurm/examples.html). Each process reads and writes its own blocks. No MATLAB parallel pool is needed.
 4. [Compare and merge](compare.sbatch). Compare the three catalogues, then assemble the global maps and indices. [report_timings.m](report_timings.m) uses the timings from the detection job.
 
 If a job is interrupted, use the same paths and rerun `bash submit_jobs.sh` with unchanged code, settings and SST. Completed blocks with both a MAT file and a timing record are skipped. Use a fresh output folder when changing the data or settings, or measuring a full run.
 
 ## 4. Comparing computing time and results
 
-Here we used MATLAB R2024b on UCI HPC3. We ran the whole example twice, each time on one AMD EPYC 9684X node with 64 CPUs. We ran the methods in the order `matlab`, `mex1` and `mex8`. The three methods used the same 512 input blocks. There were 691,150 grid points with SST and 74 blocks without SST. Here are the results of our first run.
+Here we used MATLAB R2024b on UCI HPC3. We ran the whole example twice, each time on one AMD EPYC 9684X node with 64 CPUs. We ran the methods in the order `matlab`, `cpu1` and `cpu8`. The three methods used the same 512 input blocks. There were 691,150 grid points with SST and 74 blocks without SST. Here are the results of our first run.
 
 | Method | Elapsed (s) | Read (s) | Detect (s) | Save (s) | Allocated core hours | Max RSS per task (GiB) |
 |---|---:|---:|---:|---:|---:|---:|
@@ -77,7 +77,7 @@ Here we used MATLAB R2024b on UCI HPC3. We ran the whole example twice, each tim
 
 We measured [elapsed time](results/steps.csv) from just before `srun` to its return, including MATLAB startup and shutdown, reading SST, detecting MHWs and saving the event catalogues. We first summed the block times within each task, then took the mean across concurrent tasks for the **Read**, **Detect** and **Save** columns. These three averages do not sum to the elapsed time. The read timer includes unpacking SST and finding ocean cells. The save timer covers the event MAT file. [Allocated core hours](results/timings.csv) are 64 times the step duration in hours. [Max RSS](results/slurm.csv) is Slurm’s largest recorded resident memory of an individual task in each step.
 
-With 64 tasks, mean detection time decreased from **50.23 s** for `detect` to **9.77 s** for `detect_cpu`. Mean reading time increased from 15.90 to 43.54 s. For the complete job step, eight tasks with eight MEX threads each gave the shortest time in this run, **15.2% less** than `detect`. File system load, caching and the cost of starting multiple MATLAB sessions can affect this comparison.
+With 64 tasks, mean detection time decreased from **50.23 s** for `detect` to **9.77 s** for `detect_cpu`. Mean reading time increased from 15.90 to 43.54 s. For the complete job step, eight tasks with eight C++ threads each gave the shortest time in this run, **15.2% less** than `detect`. File system load, caching and the cost of starting multiple MATLAB sessions can affect this comparison.
 
 The common preparation job took 249 s and the one-block check including compilation took 34 s. The detection job waited 124 s for its dependencies and started in the same second that it became eligible. The three steps shared this allocation. Slurm reported 64 CPUs in every step, including the step that changed the request to eight CPUs per task. Comparing the catalogues and assembling the maps took another 63 s. We exclude these common steps from the table above.
 
@@ -91,9 +91,9 @@ We prepared the SST again in an empty folder and repeated the comparison on anot
 | **`detect_cpu`** (8 threads) | **115.010** | 84.42 | 10.29 | 1.14 | 2.045 | 1.87 |
 | **`detect`** | **121.607** | 21.46 | 49.99 | 0.17 | 2.162 | 1.94 |
 
-This time, 64 tasks with one MEX thread each finished first. For the same configuration, mean reading time per task fell from 43.54 to 25.98 s. With eight tasks it increased from 67.41 to 84.42 s. Mean detection time for both MEX configurations remained close to 10 s. It is worth trying both ways of submitting the jobs on your own cluster.
+This time, 64 tasks with one C++ thread each finished first. For the same configuration, mean reading time per task fell from 43.54 to 25.98 s. With eight tasks it increased from 67.41 to 84.42 s. Mean detection time for both `detect_cpu` configurations remained close to 10 s. It is worth trying both ways of submitting the jobs on your own cluster.
 
-Preparing the SST, checking one block and comparing the results took 233, 35 and 69 s, respectively. See the [repeat timings](results/repeat/timings.csv), [job steps](results/repeat/steps.csv), [Slurm allocations](results/repeat/slurm.csv) and block indices for [MATLAB](results/repeat/matlab_index.csv), [MEX with one thread](results/repeat/mex1_index.csv) and [MEX with eight threads](results/repeat/mex8_index.csv).
+Preparing the SST, checking one block and comparing the results took 233, 35 and 69 s, respectively. See the [repeat timings](results/repeat/timings.csv), [job steps](results/repeat/steps.csv), [Slurm allocations](results/repeat/slurm.csv) and block indices for [MATLAB](results/repeat/matlab_index.csv), [`detect_cpu` with one thread](results/repeat/cpu1_index.csv) and [`detect_cpu` with eight threads](results/repeat/cpu8_index.csv).
 
 Slurm may warn when the last step requests eight CPUs per task within the original 64-task allocation. On HPC3 we checked that all three steps completed with 64 CPUs each. To check the number of tasks, CPU allocation and memory after a run, use the detection job ID printed by the submission script.
 
@@ -103,9 +103,9 @@ sacct -j "$job_id" --format=JobID,NTasks,AllocCPUS,ElapsedRaw,TotalCPU,MaxRSS,St
 
 ### Do we get the same MHWs?
 
-Yes. Each catalogue contains **65,769,177 MHWs**. All 65,769,177 matched by grid point, onset and end. Duration, maximum intensity and category also agreed exactly. Both MEX runs returned identical values across all ten columns of all 512 blocks, including the locations of NaNs.
+Yes. Each catalogue contains **65,769,177 MHWs**. All 65,769,177 matched by grid point, onset and end. Duration, maximum intensity and category also agreed exactly. Both `detect_cpu` runs returned identical values across all ten columns of all 512 blocks, including the locations of NaNs.
 
-The [comparison](compare_results.m) checks the event tables before computing the maps. Both runs gave the same [comparison of all ten fields](results/agreement.csv). These were the only differences between pure MATLAB and either MEX configuration, using exact numerical equality.
+The [comparison](compare_results.m) checks the event tables before computing the maps. Both runs gave the same [comparison of all ten fields](results/agreement.csv). These were the only differences between pure MATLAB and either `detect_cpu` configuration, using exact numerical equality.
 
 | Property | Events with a difference | Maximum absolute difference |
 |---|---:|---:|
@@ -128,7 +128,7 @@ MHW.lat=lat(MHW.yloc)';
 MHW(1:5,:)
 ```
 
-To join the whole catalogue, use `1:512` as the last input on a node with enough memory. The [MATLAB](results/matlab_index.csv), [MEX with one thread](results/mex1_index.csv) and [MEX with eight threads](results/mex8_index.csv) indices give the number of MHWs, row range, task and timings of each block. Each of the 512 files per method contains the same ten columns as [detect](../../m_mhw/detect.m), stored as a numeric array.
+To join the whole catalogue, use `1:512` as the last input on a node with enough memory. The [MATLAB](results/matlab_index.csv), [`detect_cpu` with one thread](results/cpu1_index.csv) and [`detect_cpu` with eight threads](results/cpu8_index.csv) indices give the number of MHWs, row range, task and timings of each block. Each of the 512 files per method contains the same ten columns as [detect](../../m_mhw/detect.m), stored as a numeric array.
 
 ## 6. Plotting the MHW properties
 

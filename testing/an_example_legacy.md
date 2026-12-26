@@ -1,7 +1,7 @@
 An example about applying **`m_mhw`** to real-world data
 ==================================================================
 
-> This example uses the earlier workflow with the current folder layout. See [`v1.0-legacy`](https://github.com/ZijieZhaoMMHW/m_mhw1.0/tree/v1.0-legacy/examples) for the original files. For the current MATLAB and MEX versions, see [the Tasmanian example](../examples/an_example.md).
+> This example uses the earlier workflow with the current folder layout. See [`v1.0-legacy`](https://github.com/ZijieZhaoMMHW/m_mhw1.0/tree/v1.0-legacy/examples) for the original files. For the current MATLAB and CPU versions, see [the Tasmanian example](../examples/an_example.md).
 
 We provide an example about applying **`m_mhw`** to real-world data. In this example, we use **`m_mhw`** to detect and analyze MHWs off eastern Tasmania during 1993 - 2016 using SST from 1982 to 2016.
 

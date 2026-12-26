@@ -1,4 +1,4 @@
-# Compare pure MATLAB with C++ MEX
+# Compare pure MATLAB with the CPU version
 
 Firstly, run [setup_mhw](../setup_mhw.m) from the toolbox root. The [benchmark](mhw_efficiency.m) loads daily SST off eastern Tasmania from 1982 through 2016. It uses the 1982–2005 climatology and detects events in 1993–2016. No mapping package is needed.
 
@@ -7,7 +7,7 @@ setup_mhw
 timings = mhw_efficiency();       % Pure MATLAB, detect and detectc
 ```
 
-To include `detect_cpu` and `detectc_cpu`, [compile once](../README.md#build-and-verify-the-mex-version) and run the comparison. Set the optional second argument to change the number of repeats.
+To include `detect_cpu` and `detectc_cpu`, [compile once](../README.md#build-and-verify-the-cpu-version) and run the comparison. Set the optional second argument to change the number of repeats.
 
 ```matlab
 timings = mhw_efficiency(true);   % Six configurations, five timed runs each
@@ -32,29 +32,29 @@ assert(isequaln(table2array(local),G{1,1}))
 assert(height(E)==70097)
 ```
 
-With MEX available, compare both layouts with their pure MATLAB equivalents. The native table writer emits rows in the same order. The timing example reports any [rounding differences in intensity](../docs/detection.md#comparing-the-results) during the warm-up. The two MEX thread settings should give exactly the same results.
+After compiling the CPU version, compare both layouts with their pure MATLAB equivalents. The native table writer emits rows in the same order. The timing example reports any [rounding differences in intensity](../docs/detection.md#comparing-the-results) during the warm-up. The two C++ thread settings should give exactly the same results.
 
 ```matlab
-E_mex = detect_cpu(sst,t,dates{:});
-G_mex = detectc_cpu(sst,t,dates{:});
-assert(mhw_event_match(E_mex,E) && mhw_event_match(G_mex,G))
+E_cpu = detect_cpu(sst,t,dates{:});
+G_cpu = detectc_cpu(sst,t,dates{:});
+assert(mhw_event_match(E_cpu,E) && mhw_event_match(G_cpu,G))
 E1 = detect_cpu(sst,t,dates{:},'NumThreads',1);
 G1 = detectc_cpu(sst,t,dates{:},'NumThreads',1);
-assert(isequaln(E1,E_mex) && isequaln(G1,G_mex))
+assert(isequaln(E1,E_cpu) && isequaln(G1,G_cpu))
 ```
 
-Timing depends on the grid, event count and output size. For a [single CPU per job](../docs/detection.md#running-several-jobs), start MATLAB with `-singleCompThread` and use `'NumThreads',1` in each MEX call.
+Timing depends on the grid, event count and output size. For a [single CPU per job](../docs/detection.md#running-several-jobs), start MATLAB with `-singleCompThread` and use `'NumThreads',1` in each CPU call.
 
 ## Compare warm and cold events
 
 ```matlab
 detector = @detect;       % Pure MATLAB (default)
-% detector = @detect_cpu; % C++ MEX, up to eight threads
+% detector = @detect_cpu; % CPU (C++), up to eight threads
 events = detector(sst,t,dates{:},'Event','both');
 disp([height(events.MHW),height(events.MCS)])
 ```
 
-Expected counts are 70,097 warm events and 34,414 cold spells. The shared calculation uses P90 and P10 from the same sample windows. Requesting only events omits the full daily output grids. For detailed numerical checks against the previous release, see [how to run the tests](../README.md#build-and-verify-the-mex-version).
+Expected counts are 70,097 warm events and 34,414 cold spells. The shared calculation uses P90 and P10 from the same sample windows. Requesting only events omits the full daily output grids. For detailed numerical checks against the previous release, see [how to run the tests](../README.md#build-and-verify-the-cpu-version).
 
 ## NetCDF comparison
 

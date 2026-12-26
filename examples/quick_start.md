@@ -8,12 +8,12 @@ If you have an earlier copy of the toolbox, see [how to keep both versions](../R
 Choosing the detection method
 -------------
 
-Here we use pure MATLAB in [quick_start.m](quick_start.m). If you would like to use C++ MEX, run [build_mhw_mex](../README.md#build-and-verify-the-mex-version) once, comment out the `@detect` line and uncomment the `@detect_cpu` line. The following steps are the same.
+Here we use pure MATLAB in [quick_start.m](quick_start.m). If you would like to use the CPU version, run [build_mhw_cpu](../README.md#build-and-verify-the-cpu-version) once, comment out the `@detect` line and uncomment the `@detect_cpu` line. The following steps are the same.
 
 ```matlab
 setup_mhw
 detector = @detect;       % Pure MATLAB
-% detector = @detect_cpu; % C++ MEX, up to eight threads
+% detector = @detect_cpu; % CPU (C++), up to eight threads
 ```
 
 Detecting MHWs and MCSs
@@ -51,14 +51,14 @@ Here we get 72 and 51 MHWs, respectively. We use the sixth output `B` so that we
 Comparing the two methods
 -------------
 
-After compiling the MEX version, we could also call the two functions directly and compare the resultant tables.
+After compiling the CPU version, we could also call the two functions directly and compare the resultant tables.
 
 ```matlab
 MHW = detect(sst,t,dates{:});
-MHW_mex = detect_cpu(sst,t,dates{:});
-MHW_mex1 = detect_cpu(sst,t,dates{:},'NumThreads',1);
-assert(mhw_event_match(MHW,MHW_mex))
-assert(isequaln(MHW_mex,MHW_mex1))
+MHW_cpu = detect_cpu(sst,t,dates{:});
+MHW_cpu1 = detect_cpu(sst,t,dates{:},'NumThreads',1);
+assert(mhw_event_match(MHW,MHW_cpu))
+assert(isequaln(MHW_cpu,MHW_cpu1))
 ```
 
-Here we get exactly the same table using one thread and the default of eight threads. When comparing pure MATLAB with MEX, [`mhw_event_match`](../docs/detection.md#comparing-the-results) allows for rounding in the intensity statistics. We could also set [`NumThreads`](../docs/detection.md#running-several-jobs) in `detectc_cpu` and `detects_cpu`. All three MEX functions accept [`'percentile','python'`](../README.md#percentile-options). Here we use the default MATLAB percentile. Let’s have a look at [how to visualize these events](an_example.md).
+Here we get exactly the same table using one thread and the default of eight threads. When comparing pure MATLAB with the CPU version, [`mhw_event_match`](../docs/detection.md#comparing-the-results) allows for rounding in the intensity statistics. We could also set [`NumThreads`](../docs/detection.md#running-several-jobs) in `detectc_cpu` and `detects_cpu`. All three `_cpu` functions accept [`'percentile','python'`](../README.md#percentile-options). Here we use the default MATLAB percentile. Let’s have a look at [how to visualize these events](an_example.md).

@@ -10,7 +10,7 @@ If you have used [`v1.0-legacy`](https://github.com/ZijieZhaoMMHW/m_mhw1.0/tree/
 [E,C,Q,A,K,B] = detect(temp,time,cli_start,cli_end,mhw_start,mhw_end);
 ```
 
-Replace `detect` with `detect_cpu`, `detectc` or `detectc_cpu` to change the implementation or event output format. For daily intensity alone, use [`detects` or `detects_cpu`](#daily-intensity-without-an-event-table). All six functions share the [MATLAB interface](../m_mhw/private/mhw_detect_core.m). The compiled functions run the [native detector](../m_mhw/src/mhw_engine_mex.cpp).
+Replace `detect` with `detect_cpu`, `detectc` or `detectc_cpu` to change the implementation or event output format. For daily intensity alone, use [`detects` or `detects_cpu`](#daily-intensity-without-an-event-table). All six functions share the [MATLAB interface](../m_mhw/private/mhw_detect_core.m). The compiled functions run the [native detector](../m_mhw/src/mhw_engine_cpu.cpp).
 
 - `temp` has dimensions x × y × day. For a single site use `reshape(sst,1,1,[])`. Use NaN for missing values.
 - `time` is a contiguous sequence of daily MATLAB serial dates. Each date has one temperature slice. Keep a NaN slice for a missing day.
@@ -45,7 +45,7 @@ Here we use [`detects`](../m_mhw/detects.m) or [`detects_cpu`](../m_mhw/detects_
 ```matlab
 [sst,t,dates] = mhw_sample();
 detector = @detects;       % Pure MATLAB
-% detector = @detects_cpu; % C++ MEX, up to eight threads
+% detector = @detects_cpu; % CPU (C++), up to eight threads
 mhw_ts = detector(sst,t,dates{:});
 mcs_ts = detector(sst,t,dates{:},'Event','MCS','Threshold',0.1);
 ```
@@ -75,8 +75,8 @@ If you used the earlier `detects.m`, note one change to the optional fifth outpu
 | maxGap | 2 | Join qualifying runs separated by at most this many days. |
 | ClimTemp, ClimTime | temp, time | Optional independent baseline on the same spatial grid. |
 | percentile | matlab | Type 5. Both engines also accept python for Type 7 interpolation. This changes the quantile rule only. |
-| BlockSize | 1024 | Maximum number of sites processed at once. The MEX may use smaller tiles. |
-| NumThreads | 8 | MEX only. Maximum number of C++ threads, including the calling thread. Use an integer from 1 to 8. |
+| BlockSize | 1024 | Maximum number of sites processed at once. The CPU version may use smaller tiles. |
+| NumThreads | 8 | CPU version only. Maximum number of C++ threads, including the calling thread. Use an integer from 1 to 8. |
 | Baseline | empty | Pass B to reuse precomputed C and Q. |
 
 Only calendar-day centres inside the reference period contribute. Samples near the boundaries can come from adjacent dates outside the reference period if available. Missing boundary data are padded with NaN. February 29 is interpolated between February 28 and March 1 before smoothing. A missing sample breaks an exceedance run. If a gap containing NaN is subsequently joined, the historical mean, standard deviation and sum propagate that NaN. With minDuration set to 1, the historical detector skips a new isolated run beginning on the final day. Both implementations preserve this convention.
@@ -111,7 +111,7 @@ temp = sst(:,1:4,:);   % Here we use the first four rows of latitude
 mhw_ts = detects_cpu(temp,t,dates{:},'NumThreads',1);
 ```
 
-For large NetCDF files we could read just the grid points assigned to each job and save the results in separate files. On a cluster, compile the MEX once for the target platform before submitting the jobs. Start MATLAB with `-singleCompThread` for a one-CPU job and pass `'NumThreads',1` to each MEX call. The MATLAB setting controls MATLAB computations. The MEX uses its own C++ threads and does not read the PBS or Slurm allocation.
+For large NetCDF files we could read just the grid points assigned to each job and save the results in separate files. On a cluster, compile the CPU version once for the target platform before submitting the jobs. Start MATLAB with `-singleCompThread` for a one-CPU job and pass `'NumThreads',1` to each CPU call. The MATLAB setting controls MATLAB computations. The CPU version manages its own C++ threads and does not read the PBS or Slurm allocation.
 
 The maximum number of workers is the smallest of `NumThreads`, `BlockSize` and the number of grid points. With one thread the caller does all the work. There is no need to reduce `BlockSize` or recompile when changing the thread count. Here we reuse the same baseline with different thread counts on a machine with eight CPUs available.
 
@@ -139,7 +139,7 @@ disp(isequaln(E,E8))
 
 [`mhw_event_match`](../m_mhw/mhw_event_match.m) compares two tables or two cell arrays in the same order. For joint detection, compare `.MHW` and `.MCS` separately. The dates, durations, grid indices, categories and locations of missing values must agree exactly. The four entries of `delta` are the largest absolute differences in `int_max`, `int_mean`, `int_var` and `int_cum`. We allow up to 10⁻¹² °C for the first three and 10⁻¹¹ °C·days for the last. A different event or cell layout fails the comparison.
 
-Use `isequaln` to check exact equality, as we do when changing the MEX thread count. With MATLAB R2024b on UCI HPC3, the Tasmanian example had small differences in mean, standard deviation and cumulative intensity. Peak intensity, climatology, thresholds, daily intensity and daily categories agreed exactly.
+Use `isequaln` to check exact equality, as we do when changing the C++ thread count. With MATLAB R2024b on UCI HPC3, the Tasmanian example had small differences in mean, standard deviation and cumulative intensity. Peak intensity, climatology, thresholds, daily intensity and daily categories agreed exactly.
 
 In the synthetic tests with missing values or a wide sampling window, the last decimal places of the climatology and anomalies can also differ with the order of summation. Here we [check these two fields](../testing/private/check_anomaly.m) to within 10⁻¹² °C. We still require identical thresholds, categories and locations of missing values. The [NetCDF comparison](../testing/netcdf/README.md) records exact equality for each output.
 
@@ -154,26 +154,26 @@ addpath('testing','-end')
 test_mhw()
 ```
 
-For the MEX version, configure a MATLAB C++ compiler with C++11 support. The default build uses the R2018a API.
+For the CPU version, configure a MATLAB C++ compiler with C++11 support. The default build uses the R2018a API.
 
 ```matlab
 setup_mhw
 mex -setup C++
-build_mhw_mex
+build_mhw_cpu
 addpath('testing','-end')
 test_mhw(true)
 ```
 
-On Intel MATLAB for macOS, including R2020a under Rosetta, Apple Command Line Tools can compile directly with `build_mhw_mex('clang')`. Rebuild on each target platform. The generated `mhw_engine_mex` binary lives in [m_mhw/private](../m_mhw/private) and is excluded from version control. Rebuild it whenever the C++ source changes.
+On Intel MATLAB for macOS, including R2020a under Rosetta, Apple Command Line Tools can compile directly with `build_mhw_cpu('clang')`. Rebuild on each target platform. The generated `mhw_engine_cpu` binary lives in [m_mhw/private](../m_mhw/private) and is excluded from version control. Rebuild it whenever the C++ source changes.
 
 ### Native execution
 
-The [C++ detector](../m_mhw/src/mhw_engine_mex.cpp) builds the baseline windows once. Up to eight workers, including the calling thread, gather neighboring spatial cells into contiguous time series. A worker owns the whole series for each assigned cell. It selects percentile ranks, interpolates February 29, applies a circular moving mean, joins qualifying runs, and computes the event statistics and requested grids. The caller assembles events in stable x, y, onset order. Only the caller uses the MATLAB API. Temporary time-series buffers span at most eight cells per worker, subject to BlockSize. Inputs, final outputs and event records still need to fit in RAM.
+The [C++ detector](../m_mhw/src/mhw_engine_cpu.cpp) builds the baseline windows once. Up to eight workers, including the calling thread, gather neighboring spatial cells into contiguous time series. A worker owns the whole series for each assigned cell. It selects percentile ranks, interpolates February 29, applies a circular moving mean, joins qualifying runs, and computes the event statistics and requested grids. The caller assembles events in stable x, y, onset order. Only the caller uses the MATLAB API. Temporary time-series buffers span at most eight cells per worker, subject to BlockSize. Inputs, final outputs and event records still need to fit in RAM.
 
-Use double baseline observations and probabilities for MEX. Use pure MATLAB for single-precision baselines. Both engines accept `'percentile','python'` for Type 7 interpolation. This setting retains the inclusive threshold comparison and the toolbox calendar rules. It does not request all conventions of another package. A cache constructed by either engine can be passed to the other with the same settings.
+Use double baseline observations and probabilities for the CPU version. Use pure MATLAB for single-precision baselines. Both engines accept `'percentile','python'` for Type 7 interpolation. This setting retains the inclusive threshold comparison and the toolbox calendar rules. It does not request all conventions of another package. A cache constructed by either engine can be passed to the other with the same settings.
 
 The native interpolation, moving mean and event reductions follow the operation order tested against MATLAB R2020a Update 8. Floating-point reductions may differ across MATLAB versions and compiler settings. Run `test_mhw(true)` after building for another platform. Avoid unsafe floating-point optimizations such as fast-math, which can change NaN handling and threshold ties.
 
-[Engine tests](../testing/test_engine.m) check all three MEX functions with 1 to 8 threads, both percentile modes, alternate climatologies, short records, threshold ties, merged gaps, all-missing series, joint MHW/MCS detection, output selection and cache exchange. [Daily intensity tests](../testing/test_series.m) check the single output and the original output order. [NetCDF tests](../testing/netcdf/README.md) compare all three output formats at 1 and 8 threads with pure MATLAB.
+[Engine tests](../testing/test_engine.m) check all three CPU functions with 1 to 8 threads, both percentile modes, alternate climatologies, short records, threshold ties, merged gaps, all-missing series, joint MHW/MCS detection, output selection and cache exchange. [Daily intensity tests](../testing/test_series.m) check the single output and the original output order. [NetCDF tests](../testing/netcdf/README.md) compare all three output formats at 1 and 8 threads with pure MATLAB.
 
 [Full-data tests](../testing/test_tasman.m) compare each implementation against the frozen table and cell functions from [`v1.0-legacy`](https://github.com/ZijieZhaoMMHW/m_mhw1.0/tree/v1.0-legacy), commit [1341beb](https://github.com/ZijieZhaoMMHW/m_mhw1.0/commit/1341beb7f2a9fc1dbb9c0b2977a9c21be27ecd9c). [Synthetic tests](../testing/test_detection.m) cover leap days, equality at thresholds, joined gaps, missing values, both percentile conventions, cache reuse and invalid inputs. Use the [timing example](../examples/mhw_efficiency.md) to measure performance on your system.

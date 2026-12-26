@@ -1,8 +1,8 @@
-function test_series(includeMex)
+function test_series(includeCPU)
 %TEST_SERIES Check daily intensity without constructing an event catalogue.
-if nargin<1, includeMex=false; end
+if nargin<1, includeCPU=false; end
 methods={@detects};
-if includeMex, methods{end+1}=@detects_cpu; end
+if includeCPU, methods{end+1}=@detects_cpu; end
 
 % An independent baseline with five annual levels and a leap day.
 t=datenum(1999,1,1):datenum(2003,12,31);

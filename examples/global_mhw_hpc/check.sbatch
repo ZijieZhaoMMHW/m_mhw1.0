@@ -8,4 +8,4 @@
 set -eo pipefail
 module load "${MATLAB_MODULE:-MATLAB/R2024b}"
 cd "$SLURM_SUBMIT_DIR"
-matlab -singleCompThread -batch "addpath('../../m_mhw'); build_mhw_mex; folder=getenv('MHW_DIR'); plan_blocks(folder); check_block(folder,getenv('OISST_DIR'))"
+matlab -singleCompThread -batch "addpath('../../m_mhw'); build_mhw_cpu; folder=getenv('MHW_DIR'); plan_blocks(folder); check_block(folder,getenv('OISST_DIR'))"

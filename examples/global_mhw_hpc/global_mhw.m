@@ -1,19 +1,19 @@
 function global_mhw(method,folder,blocks)
 %GLOBAL_MHW Detect marine heatwaves in the global ocean.
 % Each Slurm task reads a different set of blocks. For a local test use
-% global_mhw('matlab',folder,1) or global_mhw('mex1',folder,1).
+% global_mhw('matlab',folder,1) or global_mhw('cpu1',folder,1).
 if nargin<1, method=getenv('MHW_METHOD'); end
 if nargin<2, folder=getenv('MHW_DIR'); end
 if nargin<3
     k=str2double(getenv('SLURM_PROCID'))+1;
     n=str2double(getenv('SLURM_NTASKS'));
     assert(n==64/str2double(getenv('SLURM_CPUS_PER_TASK')) && k>=1 && k<=n)
-    assert((n==8 && strcmp(method,'mex8')) || (n==64 && ~strcmp(method,'mex8')))
+    assert((n==8 && strcmp(method,'cpu8')) || (n==64 && ~strcmp(method,'cpu8')))
     a=load(fullfile(folder,'blocks.mat'),'order');
     blocks=a.order(k:n:end);
 end
 addpath(fullfile(fileparts(fileparts(fileparts(mfilename('fullpath')))),'m_mhw'))
-method=validatestring(method,{'matlab','mex1','mex8'});
+method=validatestring(method,{'matlab','cpu1','cpu8'});
 dest=fullfile(folder,method);
 if ~isfolder(dest), mkdir(dest); end
 
@@ -22,10 +22,10 @@ switch method
     case 'matlab'
         detector=@detect;
         opts={};
-    case 'mex1'
+    case 'cpu1'
         detector=@detect_cpu;
         opts={'NumThreads',1};
-    case 'mex8'
+    case 'cpu8'
         detector=@detect_cpu;
         opts={'NumThreads',8};
 end

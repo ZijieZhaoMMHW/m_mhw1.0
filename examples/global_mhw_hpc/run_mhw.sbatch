@@ -17,10 +17,10 @@ echo "$SLURM_JOB_ID $(hostname) $(date -Is)"
 lscpu | grep -E '^Model name|^Socket|^Core|^Thread'
 
 # Keep the same 64 CPUs for each of the three job steps.
-for method in ${METHODS:-matlab mex1 mex8}; do
+for method in ${METHODS:-matlab cpu1 cpu8}; do
     case "$method" in
-        matlab|mex1) n=64; c=1 ;;
-        mex8) n=8; c=8 ;;
+        matlab|cpu1) n=64; c=1 ;;
+        cpu8) n=8; c=8 ;;
         *) exit 1 ;;
     esac
     mkdir -p "$MHW_DIR/$method"

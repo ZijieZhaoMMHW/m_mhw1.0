@@ -6,12 +6,12 @@ We provide an example about applying **`m_mhw`** to real-world data. In this exa
 Choosing the detection method
 -------------
 
-Firstly, let’s start MATLAB in the folder containing [setup_mhw.m](../setup_mhw.m). Here we use pure MATLAB in [an_example.m](an_example.m). If you would like to use C++ MEX, run [build_mhw_mex](../README.md#build-and-verify-the-mex-version) once, comment out the `@detect` line and uncomment the `@detect_cpu` line. The default is eight threads. For [one CPU per job](../docs/detection.md#running-several-jobs), add `'NumThreads',1` at the end of the input arguments when calling the MEX function.
+Firstly, let’s start MATLAB in the folder containing [setup_mhw.m](../setup_mhw.m). Here we use pure MATLAB in [an_example.m](an_example.m). If you would like to use the CPU version, run [build_mhw_cpu](../README.md#build-and-verify-the-cpu-version) once, comment out the `@detect` line and uncomment the `@detect_cpu` line. The default is eight threads. For [one CPU per job](../docs/detection.md#running-several-jobs), add `'NumThreads',1` at the end of the input arguments when calling the CPU function.
 
 ```matlab
 setup_mhw
 detector = @detect;       % Pure MATLAB
-% detector = @detect_cpu; % C++ MEX, up to eight threads
+% detector = @detect_cpu; % CPU (C++), up to eight threads
 ```
 
 Loading data

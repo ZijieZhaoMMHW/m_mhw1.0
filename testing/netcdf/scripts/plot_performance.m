@@ -13,12 +13,12 @@ method_used={
     'mx_m_mhw_1'      'marine-extremes'    'm_mhw, 1 thread'
     'hw3_8'           'heatwave3'          'Gridded, 8 threads'
     'hw3_1'           'heatwave3'          'Gridded, 1 thread'
-    'mex8'            'detect_cpu'         'Type 5, 8 threads'
-    'mex1'            'detect_cpu'         'Type 5, 1 thread'
-    'mex8c'           'detectc_cpu'        'Type 5, 8 threads'
-    'mex1c'           'detectc_cpu'        'Type 5, 1 thread'
-    'mex7'            'detect_cpu'         'Type 7, 8 threads'
-    'mex7_1'          'detect_cpu'         'Type 7, 1 thread'
+    'cpu8'            'detect_cpu'         'Type 5, 8 threads'
+    'cpu1'            'detect_cpu'         'Type 5, 1 thread'
+    'cpu8c'           'detectc_cpu'        'Type 5, 8 threads'
+    'cpu1c'           'detectc_cpu'        'Type 5, 1 thread'
+    'cpu7'            'detect_cpu'         'Type 7, 8 threads'
+    'cpu7_1'          'detect_cpu'         'Type 7, 1 thread'
     'pure'            'detect'             'Type 5'
     'purec'           'detectc'            'Type 5'
     'pure7'           'detect'             'Type 7'
@@ -46,15 +46,15 @@ set(ax,'xscale','log','xlim',[.1 200],'xtick',[.1 .3 1 3 10 30 100],...
 
 % The names and times of the current m_mhw functions are in bold.
 ink=[.10 .15 .21];
-mex_color=[.79 .23 .06];
+cpu_color=[.79 .23 .06];
 matlab_color=[.02 .35 .65];
 set(ax,'xcolor',ink,'ycolor',ink,'layer','top');
 for x=[.3 1 3 10 30 100]
     plot([x x],[.5 n+.5],'-','color',[.83 .86 .89],'linewidth',1.4);
 end
 for i=1:n
-    if startsWith(result.method{i},'mex')
-        color_used=mex_color;
+    if startsWith(result.method{i},'cpu')
+        color_used=cpu_color;
         weight='bold';
     elseif startsWith(result.method{i},'pure')
         color_used=matlab_color;

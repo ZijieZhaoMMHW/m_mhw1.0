@@ -1,4 +1,4 @@
-function test_tasman(includeMex)
+function test_tasman(includeCPU)
 %TEST_TASMAN Check table, cell and daily outputs and warm/cold joint detection.
 [sst,t,dates] = mhw_sample();
 a = [{sst,t} dates];
@@ -12,7 +12,7 @@ fprintf('Reference: %d warm and %d cold events.\n',height(H),height(L));
 tables = {@detect,@detect_cpu};
 cells = {@detectc,@detectc_cpu};
 series = {@detects,@detects_cpu};
-for i=1:1+double(includeMex)
+for i=1:1+double(includeCPU)
     tableFn = tables{i}; cellFn = cells{i};
     [e,c,q,x,k,b] = tableFn(a{:},'Event','both','BlockSize',317);
     compareEvents(H,e.MHW)

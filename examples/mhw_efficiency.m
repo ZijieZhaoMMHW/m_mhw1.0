@@ -1,24 +1,24 @@
-function times = mhw_efficiency(includeMex,repeats)
+function times = mhw_efficiency(includeCPU,repeats)
 %MHW_EFFICIENCY Compare table and cell outputs using the Tasman SST example.
 % mhw_efficiency() times detect and detectc in pure MATLAB.
-% Run build_mhw_mex once, then use mhw_efficiency(true) to include
+% Run build_mhw_cpu once, then use mhw_efficiency(true) to include
 % detect_cpu and detectc_cpu with both eight and one thread.
 % The optional second argument sets the number of timed runs (default 5).
-if nargin<1, includeMex=false; end
+if nargin<1, includeCPU=false; end
 if nargin<2, repeats=5; end
 validateattributes(repeats,{'numeric'},{'scalar','positive','integer'});
 [sst,t,dates] = mhw_sample();
 args = [{sst,t} dates];
 methods = {@detect,@detectc};
 options = {{},{}};
-if includeMex
+if includeCPU
     methods = [methods {@detect_cpu,@detectc_cpu,@detect_cpu,@detectc_cpu}];
     options = [options {{'NumThreads',8},{'NumThreads',8},{'NumThreads',1},{'NumThreads',1}}];
 end
 n = numel(methods);
 names = cellfun(@func2str,methods,'UniformOutput',false);
 % Keep the original column names for the default eight-thread calls.
-if includeMex, names(5:6)={'detect_cpu_1','detectc_cpu_1'}; end
+if includeCPU, names(5:6)={'detect_cpu_1','detectc_cpu_1'}; end
 % Full warm-up and validation using the selected MATLAB installation.
 [ref{1:5}] = detect(args{:});
 for i=2:n
@@ -53,6 +53,6 @@ for r=1:repeats
 end
 times=array2table(seconds,'VariableNames',names);
 disp('Median seconds for five outputs')
-if includeMex, disp('MEX uses 8 threads by default. Columns ending in _1 use one thread.'); end
+if includeCPU, disp('The CPU version uses 8 threads by default. Columns ending in _1 use one thread.'); end
 disp(array2table(median(seconds,1),'VariableNames',names));
 end
