@@ -3,18 +3,12 @@
 %% 1. Loading data
 
 % Load NOAA OI SST V2 data
-sst_full=NaN(32,32,datenum(2016,12,31)-datenum(1982,1,1)+1);
-for i=1982:2016;
-    file_here=['sst_' num2str(i)];
-    load(file_here);
-    eval(['data_here=sst_' num2str(i) ';'])
-    sst_full(:,:,(datenum(i,1,1):datenum(i,12,31))-datenum(1982,1,1)+1)=data_here;
-end
+[sst_full,time,dates] = mhw_sample();
 
 % This data includes SST in [147-155E, 45-37S] in resolution of 0.25 from
 % 1982 to 2016.
 
-load('lon_and_lat');
+load(fullfile(fileparts(which('mhw_sample')),'data','lon_and_lat.mat'));
 
 %% 2. Detecting MHWs and corresponding categories
 
@@ -22,7 +16,7 @@ load('lon_and_lat');
 % traditional definition of MHWs (Hobday et al. 2016). We detected MHWs
 % during 1993 to 2016 for climatologies and thresholds in 1982 to 2005.
 tic
-[MHW,mclim,m90,mhw_ts,category_ts]=detect(sst_full,datenum(1982,1,1):datenum(2016,12,31),datenum(1982,1,1),datenum(2005,12,31),datenum(1993,1,1),datenum(2016,12,31)); %take about 30 seconds.
+[MHW,mclim,m90,mhw_ts,category_ts] = detect(sst_full,time,dates{:});
 toc
 
 % The last column in the table `MHW` is just the category of corresponding
@@ -64,7 +58,7 @@ end
 
 %% 5. Visualization
 % Running this part requires cmocean toolbox (Thyng et al., 2016)
-load('lon_and_lat');
+load(fullfile(fileparts(which('mhw_sample')),'data','lon_and_lat.mat'));
 m_proj('miller','lon',[nanmin(lon_used) nanmax(lon_used)],'lat',[nanmin(lat_used) nanmax(lat_used)]);
 color_name={'deep','algae','matter','amp'};
 title_name={'Moderate','Strong','Severe','Extreme'};
@@ -78,7 +72,7 @@ for i=1:4
     s=colorbar('fontsize',8,'fontname','consolas');
     s.Label.String='/year';
     title(['MHW frequency - ' title_name{i}],'fontname','consolas','fontsize',12);
-    
+
     subplot(2,4,i+4)
     m_pcolor(lon_used,lat_used,(mhwday_category(:,:,i))');
     shading interp

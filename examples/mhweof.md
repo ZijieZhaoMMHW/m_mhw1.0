@@ -6,35 +6,28 @@ In this template, we provide an example performing EOF analysis on MHW data, foc
 Loading data
 -------------
 
-Firstly, let’s load NOAA OI SST data (Reynolds et al., 2007). Due to the limitation of file size in Github, these data are stored in folder [data](https://github.com/ZijieZhaoMMHW/m_mhw1.0/tree/master/data) for one year per file. We need to reconstruct these data into one combined dataset.
+Firstly, let’s load NOAA OI SST data (Reynolds et al., 2007). Due to the limitation of file size in Github, these data are stored in folder [data](../data) for one year per file. We need to reconstruct these data into one combined dataset.
 
 ```
-sst_full=NaN(32,32,datenum(2016,12,31)-datenum(1982,1,1)+1);
-for i=1982:2016;
-    file_here=['sst_' num2str(i)];
-    load(file_here);
-    eval(['data_here=sst_' num2str(i) ‘;’])
-    sst_full(:,:,(datenum(i,1,1):datenum(i,12,31))-datenum(1982,1,1)+1)=data_here;
-end
+[sst_full,time,dates] = mhw_sample();
 ```
 
 The `sst_full` contains SST in [147-155E, 45-37S] in resolution of 0.25 from 1982 to 2016.
 
 ```
 size(sst_full); %size of data
-load('lon_and_lat');
+load(fullfile(fileparts(which('mhw_sample')),'data','lon_and_lat.mat'));
 datenum(2016,12,31)-datenum(1982,1,1)+1 % The temporal length is 35 years.
-load(‘sst_loc’);% also load lon location and lat location
 ```
 Detecting MHWs
 -------------
 Here we detect MHWs during 1993-2016 based on climatologies during 1993-2005.
 ```
-[MHW,mclim,m90,mhw_ts]=detect_full(sst_full,datenum(1982,1,1):datenum(2016,12,31),datenum(1982,1,1),datenum(2005,12,31),datenum(1993,1,1),datenum(2016,12,31)); %take about 30 seconds.
+[MHW,mclim,m90,mhw_ts] = detect(sst_full,time,dates{:});
 ```
 Preparing EOF data
 -------------
-Here we calculate annual MHW days. 
+Here we calculate annual MHW days.
 
 Firstly, generating date vectors
 ```
@@ -101,7 +94,7 @@ ans =
     0.5638
     0.0869
 ```
-Here we can see the first EOF mode explains 56.38% of total variance, while the second EOF mode explains only 8.69%. Therefore, we only focus on the first EOF mode here. 
+Here we can see the first EOF mode explains 56.38% of total variance, while the second EOF mode explains only 8.69%. Therefore, we only focus on the first EOF mode here.
 
 For visualization, we need to reshape the EOF from 3d back to 2d.
 ```
@@ -114,7 +107,7 @@ PC1=PC1./nanstd(PC1);
 ```
 Simple Visualization
 -------------
-Here we visualize the first EOF mode. 
+Here we visualize the first EOF mode.
 ```
 figure
 subplot(2,1,1);
@@ -140,5 +133,4 @@ set(gca,'fontsize',12,'linewidth',2)
 xtickangle(90);
 title('PC1: 56.38%','fontsize',16,'fontname','consolas');
 ```
-![Image text](https://github.com/ZijieZhaoMMHW/m_mhw1.0/blob/master/store_figure/mhweof.png)
-
+![Image text](../store_figure/mhweof.png)

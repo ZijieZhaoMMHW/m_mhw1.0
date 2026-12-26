@@ -6,25 +6,18 @@ We provide an example about applying **`m_mhw`** to real-world data. In this exa
 Loading data
 -------------
 
-Firstly, let’s load NOAA OI SST data (Reynolds et al., 2007). Due to the limitation of file size in Github, these data are stored in folder [data](https://github.com/ZijieZhaoMMHW/m_mhw1.0/tree/master/data) for one year per file. We need to reconstruct these data into one combined dataset.
+Firstly, let’s load NOAA OI SST data (Reynolds et al., 2007). Due to the limitation of file size in Github, these data are stored in folder [data](../data) for one year per file. We need to reconstruct these data into one combined dataset.
 
 ```
-sst_full=NaN(32,32,datenum(2016,12,31)-datenum(1982,1,1)+1);
-for i=1982:2016;
-    file_here=['sst_' num2str(i)];
-    load(file_here);
-    eval(['data_here=sst_' num2str(i) ‘;’])
-    sst_full(:,:,(datenum(i,1,1):datenum(i,12,31))-datenum(1982,1,1)+1)=data_here;
-end
+[sst_full,time,dates] = mhw_sample();
 ```
 
 The `sst_full` contains SST in [147-155E, 45-37S] in resolution of 0.25 from 1982 to 2016.
 
 ```
 size(sst_full); %size of data
-load('lon_and_lat');
+load(fullfile(fileparts(which('mhw_sample')),'data','lon_and_lat.mat'));
 datenum(2016,12,31)-datenum(1982,1,1)+1 % The temporal length is 35 years.
-load(‘sst_loc’);% also load lon location and lat location
 
 ```
 
@@ -38,12 +31,16 @@ In this section we detect MHWs and MCSs off eastern Tasmania based on definition
 % traditional definition of MHWs (Hobday et al. 2016). We detected MHWs
 % during 1993 to 2016 for climatologies and thresholds in 1982 to 2005.
 
-[MHW,mclim,m90,mhw_ts]=detect(sst_full,datenum(1982,1,1):datenum(2016,12,31),datenum(1982,1,1),datenum(2005,12,31),datenum(1993,1,1),datenum(2016,12,31)); %take about 30 seconds.
-
-% Additionally, we also detect MCSs during 1982 to 2005 based on the same
-% climatologies. 
-
-[MCS,~,m10,mcs_ts]=detect(sst_full,datenum(1982,1,1):datenum(2016,12,31),datenum(1982,1,1),datenum(2005,12,31),datenum(1993,1,1),datenum(2016,12,31),'Event','MCS','Threshold',0.1);
+% Switch to @detect_mex after running build_mhw_mex.
+detector = @detect;
+[events,mclim,threshold,series] = detector(sst_full,time,dates{:},'Event','both');
+MHW = events.MHW;
+MCS = events.MCS;
+m90 = threshold(:,:,:,1);
+m10 = threshold(:,:,:,2);
+mhw_ts = series(:,:,:,1);
+mcs_ts = series(:,:,:,2);
+clear series threshold
 
 ```
 
@@ -57,9 +54,9 @@ MCS(1:5,:)
 The properties `mhw_onset` and `mhw_end` are in a strange format. This is due to the fact that they are originally constructed in numeric format. We could change it to date format by following steps.
 
 ```
-datevec(num2str(MHW{1:5,:}),'yyyymmdd') % vector
-datestr(datevec(num2str(MHW{1:5,:}),'yyyymmdd')) % string
-datenum(num2str(MHW{1:5,:}),'yyyymmdd') % number
+datevec(num2str(MHW.mhw_onset(1:5)),'yyyymmdd') % vector
+datestr(datevec(num2str(MHW.mhw_onset(1:5)),'yyyymmdd')) % string
+datenum(num2str(MHW.mhw_onset(1:5)),'yyyymmdd') % number
 ```
 
 Visualizing MHW/MCS time series
@@ -95,7 +92,7 @@ In this section, we would like to see the mean states and trends of MHW properti
 ```
 % This function could detect mean states and trends for six different
 % variables (Frequency, mean intensity, max intensity, duration and total
-% MHW/MCs days). 
+% MHW/MCs days).
 
 metric_used={'Frequency','MeanInt','MaxInt','CumInt','Duration','Days'};
 
@@ -104,7 +101,7 @@ for i=1:6;
 end
 ```
 
-For each metric, we get four outputs, which are `mean_?`, `annual_?`, `trend_?`, `p_?`, separately indicating the total mean, annual mean, annual trend and associated p-value of specified metric. 
+For each metric, we get four outputs, which are `mean_?`, `annual_?`, `trend_?`, `p_?`, separately indicating the total mean, annual mean, annual trend and associated p-value of specified metric.
 
 See if we could plot them. Note that here we actually show the decadal trend instead of annual trend to avoid too small values.
 
@@ -112,7 +109,7 @@ See if we could plot them. Note that here we actually show the decadal trend ins
 % plot mean and trend
 
 % It could be detected that, as a global hotspot, the oceanic region off
-% eastern Tasmania exhibits significant positive trends of MHW metrics. 
+% eastern Tasmania exhibits significant positive trends of MHW metrics.
 
 figure('pos',[10 10 1500 1500]);
 
@@ -127,7 +124,7 @@ for i=1:6;
     colormap(jet);
     s=colorbar('location','southoutside');
     title(metric_used{i},'fontname','consolas','fontsize',12);
-    
+
     subplot(2,6,i+6);
     eval(['mean_here=mean_' metric_used{i} ';']);
     eval(['t_here=trend_' metric_used{i} ';']);
@@ -142,7 +139,7 @@ end
 
 
 ```
-![Image text](https://github.com/ZijieZhaoMMHW/m_mhw1.0/blob/master/store_figure/mean_and_trend.png)
+![Image text](../store_figure/mean_and_trend.png)
 
 We could see that, as a globally recongized hotspot, oceanic region in eastern Tasmania exhibits significantly increasing MHW metrics in most regions.
 
@@ -156,7 +153,7 @@ We get so many MHW events. Could we use some cluster algorithms to divide them i
 MHW_m=MHW{:,:};
 
 % Extract mean, max, cumulative intensity and duration.
-MHW_m=MHW_m(:,[3 4 5 7]); 
+MHW_m=MHW_m(:,[3 4 5 7]);
 
 [data_for_k,mu,sd]=zscore(MHW_m);
 
@@ -175,16 +172,16 @@ for i=2:20;
     for j=1:i;
         k_full=[k_full;nanmean(data_for_k(k==j,:))];
     end
-    
+
     k_cor=k_full(k,:);
     k_cor=k_cor(:);
-    
+
     [c,p]=corr([data_for_k(:) k_cor]);
-    
+
     index_full=[index_full;2];
     cor_full=[cor_full;c(1,2)];
-        
-        
+
+
 end
 
 % Plot correlations and their first difference
@@ -275,11 +272,4 @@ Oliver, E.C., Benthuysen, J.A., Bindoff, N.L., Hobday, A.J., Holbrook, N.J., Mun
 
 Oliver, E.C., Lago, V., Hobday, A.J., Holbrook, N.J., Ling, S.D. and Mundy, C.N., 2018. Marine heatwaves off eastern Tasmania: Trends, interannual variability, and predictability. Progress in Oceanography, 161, pp.116-130.
 
-Reynolds, Richard W., Thomas M. Smith, Chunying Liu, Dudley B. Chelton, Kenneth S. Casey, Michael G. Schlax, 2007: Daily High-Resolution-Blended Analyses for Sea Surface Temperature. J. Climate, 20, 5473-5496. 
-
-
-
-
-
-
-
+Reynolds, Richard W., Thomas M. Smith, Chunying Liu, Dudley B. Chelton, Kenneth S. Casey, Michael G. Schlax, 2007: Daily High-Resolution-Blended Analyses for Sea Surface Temperature. J. Climate, 20, 5473-5496.

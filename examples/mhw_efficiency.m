@@ -1,22 +1,42 @@
-%% 1. Loading data
-
-% Load NOAA OI SST V2 data
-sst_full=NaN(32,32,datenum(2016,12,31)-datenum(1982,1,1)+1);
-for i=1982:2016;
-    file_here=['sst_' num2str(i)];
-    load(file_here);
-    eval(['data_here=sst_' num2str(i) ';'])
-    sst_full(:,:,(datenum(i,1,1):datenum(i,12,31))-datenum(1982,1,1)+1)=data_here;
+function times = mhw_efficiency(includeMex,repeats)
+%MHW_EFFICIENCY Compare table and cell outputs using the Tasman SST example.
+% mhw_efficiency() runs pure MATLAB. mhw_efficiency(true) also tests C++.
+if nargin<1, includeMex=false; end
+if nargin<2, repeats=5; end
+validateattributes(repeats,{'numeric'},{'scalar','positive','integer'});
+[sst,t,dates] = mhw_sample();
+args = [{sst,t} dates];
+methods = {@detect,@detectc};
+if includeMex, methods = [methods {@detect_mex,@detectc_mex}]; end
+n = numel(methods);
+names = cellfun(@func2str,methods,'UniformOutput',false);
+% Full warm-up and validation using the selected MATLAB installation.
+[ref{1:5}] = detect(args{:});
+for i=2:n
+    f = methods{i};
+    [out{1:5}] = f(args{:});
+    if iscell(out{1})
+        g = out{1}.';
+        assert(isequaln(vertcat(g{:}),table2array(ref{1})));
+    else
+        assert(isequaln(ref{1},out{1}));
+    end
+    assert(isequaln(ref(2:5),out(2:5)),'Different grids from %s.',names{i});
+    clear out
 end
-
-%% 2. Compare detect() and detectc()
-tic
-[MHW,mclim,m90,mhw_ts]=detect(sst_full,datenum(1982,1,1):datenum(2016,12,31),datenum(1982,1,1),datenum(2005,12,31),datenum(1993,1,1),datenum(2016,12,31));; %take about 30 seconds.
-toc
-
-tic
-[MHWc,mclimc,m90c,mhw_tsc]=detectc(sst_full,datenum(1982,1,1):datenum(2016,12,31),datenum(1982,1,1),datenum(2005,12,31),datenum(1993,1,1),datenum(2016,12,31));; %take about 30 seconds.
-toc
-
-num_mhw=cellfun(@(x)size(x,1),MHWc);
-num_mhw=nansum(num_mhw(:))
+fprintf('%d events. Elapsed seconds on %s with MATLAB %s.\n',height(ref{1}),computer,version);
+clear ref
+seconds = zeros(repeats,n);
+for r=1:repeats
+    for i=mod((0:n-1)+r-1,n)+1
+        f=methods{i};
+        timer=tic;
+        [out{1:5}] = f(args{:});
+        seconds(r,i)=toc(timer);
+        clear out
+    end
+end
+times=array2table(seconds,'VariableNames',names);
+disp('Median seconds for five outputs')
+disp(array2table(median(seconds,1),'VariableNames',names));
+end

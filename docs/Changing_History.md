@@ -39,3 +39,10 @@ Fixing a small error in the function `detect`
 2024-10-17
 -------------
 Fixing a small error in the function `mean_and_trend`
+
+Development version
+-------------------
+- Pure MATLAB detection uses shared calendar windows, spatial blocks and grouped event statistics.
+- Eight-thread C++ MEX quantiles are available through `detect_mex` and `detectc_mex`.
+- Added joint warm and cold detection, reusable baseline output, a sample loader and regression tests.
+- The cell interface now pads an external baseline using its supplied ClimTime, matching the table interface. Empty table results keep all ten columns.

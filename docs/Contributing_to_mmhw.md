@@ -1,22 +1,7 @@
-Contributing to **`m_mhw`**
-==================================================================
+# Contributing to m_mhw
 
-Please see the guidelines below for contributions to the **`m_mhw`** package.
+Open issues and pull requests in the repository you are working in. Include the MATLAB release, operating system, entry point and a small reproducible example. Remove private paths and any data that should stay local.
 
-Typos and grammatical errors
-----------------
+For a detector change, run `test_mhw()` from the toolbox root. If a C++ compiler is available, run `build_mhw_mex` and `test_mhw(true)`. Keep event definitions in the shared MATLAB code. If a scientific definition changes, document it explicitly and add a test that demonstrates the change. Leave the previous reference implementation unchanged.
 
-Corrections to typos and grammatical errors may be made directly through the GitHub web interface. Any changes should be made within the .m source file.
-
-Filing an issue
-----------------
-
-Should one want to propose a change or new feature, please file an issue through the GitHub interface. Bug reports specifically may be made [here](https://github.com/ZijieZhaoMMHW/m_mhw1.0/issues). When proposing a change/new feature, or reporting a bug, please illustrate the issue with a minimal reproducible example, including texts, codes and resultant outputs.
-
-Code of Conduct
-----------------
-
-Please note that this project is released with a [Contributor Code of Conduct](https://github.com/ZijieZhaoMMHW/m_mhw1.0/blob/master/docs/Code_of_Conduct.md). By participating in this project you agree to abide by its terms.
-
-
-
+See the [code of conduct](Code_of_Conduct.md).

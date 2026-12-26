@@ -7,20 +7,14 @@ Loading data
 -------------
 
 ```
-sst_full=NaN(32,32,datenum(2016,12,31)-datenum(1982,1,1)+1);
-for i=1982:2016;
-    file_here=['sst_' num2str(i)];
-    load(file_here);
-    eval(['data_here=sst_' num2str(i) ';'])
-    sst_full(:,:,(datenum(i,1,1):datenum(i,12,31))-datenum(1982,1,1)+1)=data_here;
-end
+[sst_full,time,dates] = mhw_sample();
 ```
 
 The `sst_full` contains SST in [147-155E, 45-37S] in resolution of 0.25 from 1982 to 2016.
 
 ```
 size(sst_full); %size of data
-load('lon_and_lat');
+load(fullfile(fileparts(which('mhw_sample')),'data','lon_and_lat.mat'));
 datenum(2016,12,31)-datenum(1982,1,1)+1 % The temporal length is 35 years.
 ```
 Detecting MHWs
@@ -28,7 +22,8 @@ Detecting MHWs
 Here we detect MHWs during 1982-2016 based on climatologies during 1982-2005.
 ```
 tic
-[MHW,mclim,m90,mhw_ts]=detect(sst_full,datenum(1982,1,1):datenum(2016,12,31),datenum(1982,1,1),datenum(2005,12,31),datenum(1982,1,1),datenum(2016,12,31)); %take about 30 seconds.
+dates{3} = time(1);  % use the full record for the EOF analysis
+[MHW,mclim,m90,mhw_ts] = detect(sst_full,time,dates{:});
 toc
 ```
 
@@ -130,7 +125,7 @@ set(gca,'fontsize',12,'linewidth',2)
 xtickangle(90);
 title('PC1: 61.38%','fontsize',16,'fontname','consolas');
 ```
-![Image text](https://github.com/ZijieZhaoMMHW/m_mhw1.0/blob/master/store_figure/mhweof_b.png)
+![Image text](../store_figure/mhweof_b.png)
  Here we encounter the classical EOF issue, which leads to EOF and PC patterns that are exactly the opposite of what you would normally expect to see. Keep in mind that the original data can be reconstructed as the product of EOF and PC, so changing the sign of EOF and PC at the same time will not bother the reconstruction of the original data. Here we do so.
 ```
 figure('pos',[ 198    19   525   786]);
@@ -157,6 +152,6 @@ set(gca,'fontsize',12,'linewidth',2)
 xtickangle(90);
 title('PC1: 61.38%','fontsize',16,'fontname','consolas');
 ```
-![Image text](https://github.com/ZijieZhaoMMHW/m_mhw1.0/blob/master/store_figure/mhweof_a.png)
+![Image text](../store_figure/mhweof_a.png)
 
-The first EOF mode based on cumulative intensity resembles the output from [annual MHW days](https://github.com/ZijieZhaoMMHW/m_mhw1.0/blob/master/examples/mhweof.md), which is kind of reasonable as suggested by previous literature. 
+The first EOF mode based on cumulative intensity resembles the output from [annual MHW days](../examples/mhweof.md), which is kind of reasonable as suggested by previous literature.

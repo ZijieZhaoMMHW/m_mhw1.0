@@ -1,240 +1,71 @@
-m_mhw
-==================================================================
-[![DOI](http://joss.theoj.org/papers/10.21105/joss.01124/status.svg)](https://doi.org/10.21105/joss.01124)
+# m_mhw
 
-The **`m_mhw`** toolbox is an matlab - based tool designed to detect and analyse spatial marine heatwaves (MHWs). Previously, approaches to detecting and analysing MHW time series have been applied in python (https://github.com/ecjoliver/marineHeatWaves, written by Eric C. J. Oliver) and R (Schlegel and Smit, 2018). 
+Detect marine heatwaves (MHWs) and marine cold spells (MCSs) in daily temperature records, from one site to a spatial grid. Both versions use the same calendar, event definitions and output formats.
 
-The **`m_mhw`** toolbox is designed 1) to determine spatial MHWs according to the definition provided in Hobday et al. (2016) and marine cold spells (MCSs) introduced in Schlegel et al. (2017); 2) to visualize MHW/MCS event in a particular location during a period; 3) to explore the mean states and trends of MHW metrics, such as what have done in Oliver et al. (2018). 
+[Quick start](examples/quick_start.m) · [Detection options and outputs](docs/detection.md) · [Compare performance](examples/mhw_efficiency.md) · [Change history](docs/Changing_History.md)
 
-Installation
--------------
+## Choose a version
 
-The installation of this toolbox could be directly achieved by downloading this repositories and add its path in your MATLAB.
+| Version | Event table | Events by grid cell | Requirements |
+|---|---|---|---|
+| Pure MATLAB | `detect` | `detectc` | MATLAB, no compiler |
+| MATLAB + C++ MEX | `detect_mex` | `detectc_mex` | Compile once. Up to eight CPU threads for Type 5 quantiles |
 
-Requirements
--------------
+Start MATLAB in the repository root. The pure MATLAB version accepts single or double data. For MATLAB R2020a and the reference tests, use the Statistics and Machine Learning Toolbox. Mapping examples use [M_Map](https://www.eoas.ubc.ca/~rich/map.html). Detection requires no mapping package or Parallel Computing Toolbox.
 
-The MATLAB Statistics and Machine Learning Toolbox. [m_map](https://www.eoas.ubc.ca/~rich/map.html) is recommended for running example.
+```matlab
+addpath(pwd,fullfile(pwd,'examples'))
+[sst,t,dates] = mhw_sample();
+[MHW,clim,p90,intensity,category] = detect(sst,t,dates{:});
+disp(MHW(1:5,:))
+```
 
-Functions
--------------
+The included [NOAA OI SST V2 data](data) cover eastern Tasmania (147–155°E, 45–37°S) in 1982–2016. Using a 1982–2005 baseline and detecting in 1993–2016 gives 70,097 heatwaves and 34,414 cold spells.
 
-<table>
-<colgroup>
-<col width="17%" />
-<col width="82%" />
-</colgroup>
-<thead>
-<tr class="header">
-<th>Function</th>
-<th>Description</th>
-</tr>
-</thead>
-<tbody>
-<tr class="odd">
-<td><code>detect()</code></td>
-<td>The main function, aiming to detect spatial MHW/MCS events following definition given by Hobday et al. (2016). </td>
-</tr>
-<tr class="odd">
-<td><code>detectc()</code></td>
-<td>Similar to detect but it stores the MHW output in cell format, resulting in faster computation. See an example for the comparison between detect and detectc. </td>
-</tr>
-<tr class="even">
-<td><code>event_line()</code></td>
-<td>The function to create a line plot of MHW/MCS in a particular grid during a particular period.</td>
-</tr>
-<tr class="odd">
-<td><code>mean_and_trend()</code></td>
-<td>The function to calculate spatial mean states and annual trends of MHW/MCS properties (**not recommended now as there are many ways to calculate MHW metrics**). </td>
-</tr>
-<tr class="even">
-<td><code>composites()</code></td>
-<td>The function to calculate composites for a particular dataset across a particular index. </td>
-</tr>
-<tr class="odd">
-<td><code>mhw_warming()</code></td>
-<td>Calculate mean peak intensity and duration under background warming using idealised temperature pulses.</td>
-</tr>
-</tbody>
-</table>
+```matlab
+events = detect(sst,t,dates{:},'Event','both');
+disp([height(events.MHW),height(events.MCS)])
+local = detectc(sst,t,dates{:});
+disp(local{1,2})
+```
 
-Additionally, this toolbox also provides sea surface temperature off eastern Tasmania [147-155E, 45-37S] during 1982-2015, extracted from NOAA OI SST V2 (Reynolds et al., 2007).
+For a single cold tail, specify both `'Event','MCS'` and `'Threshold',0.1`. Request only the first output when you only need events.
 
-Inputs and outputs
---------------------
+## Build and verify the MEX version
 
-The core function `detect` need some inputs:
+```matlab
+build_mhw_mex
+E = detect_mex(sst,t,dates{:});
+assert(isequaln(E,MHW))
+test_mhw(true)
+```
 
-<table>
-<colgroup>
-<col width="17%" />
-<col width="82%" />
-</colgroup>
-<thead>
-<tr class="header">
-<th>Variable</th>
-<th>Description</th>
-</tr>
-</thead>
-<tbody>
-<tr class="odd">
-<td><code>temp</code></td>
-<td>A 3D matrix containing temperature data. </td>
-</tr>
-<tr class="even">
-<td><code>time</code></td>
-<td>A numeric vector indicating the time corresponding to temp in the format of <code>datenum()<code>. </td>
-</tr>
-<tr class="odd">
-<td><code>cli_start</code></td>
-<td>A numeric value indicating the starting date for calculating climatology in the format of <code>datenum()<code>. </td>
-</tr>
-<tr class=“even”>
-<td><code>cli_end</code></td>
-<td>A numeric value indicating the ending date for calculating climatology in the format of <code>datenum()<code>.</td>
-</tr>
-<tr class=“odd”>
-<td><code>mhw_start</code></td>
-<td>A numeric value indicating the starting date for detection of MHW in the format of <code>datenum()<code>.</td>
-</tr>
-<tr class=“even”>
-<td><code>mhw_end</code></td>
-<td>A numeric value indicating the ending date for detection of MHW in the format of <code>datenum()<code>.</td>
-</tr>
-</tbody>
-</table>
+The C++ module uses double baseline temperatures and probabilities with `'percentile','matlab'`. Both versions compute the same event statistics in MATLAB. With Intel MATLAB on macOS, `build_mhw_mex('clang')` is an alternative using Apple Command Line Tools. Compiled files stay local. See the [build and validation notes](docs/detection.md#build-and-validate) for details.
 
-The core function `detect` would return four outputs, which are `MHW`, `mclim`, `m90` and `mhw_ts`. Their descriptions are summarized in following table. 
+Run `test_mhw()` to check the pure MATLAB version alone. Both test modes compare with the previous implementation kept under [testing/private](testing/private).
 
-<table>
-<colgroup>
-<col width="17%" />
-<col width="82%" />
-</colgroup>
-<thead>
-<tr class="header">
-<th>Variable</th>
-<th>Description</th>
-</tr>
-</thead>
-<tbody>
-<tr class="odd">
-<td><code>MHW</code></td>
-<td>A table containing all detected MHW/MCS events, where every row corresponds to a particular event and every column indicates a metric or property. </td>
-</tr>
-<tr class="even">
-<td><code>mclim</code></td>
-<td>A 3D numeric matrix in size of (x,y,366), containing climatologies in each grid for every Julian day. </td>
-</tr>
-<tr class="odd">
-<td><code>m90</code></td>
-<td>A 3D numeric matrix in size of (x,y,366), containing thresholds in each grid for every Julian day. </td>
-</tr>
-<tr class=“even”>
-<td><code>mhw_ts</code></td>
-<td>A 3D numeric matrix in size of (x,y,(datenum(MHW_end)-datenum(MHW_start)+1)), containing daily MHW/MCS intensity. 0 in this variable indicates that corresponding day is not in a MHW/MCS event and NaN indicates missing value or lands. </td>
-</tr>
-</tbody>
-</table>
+## Examples and analysis
 
-The major output `MHW` contains all detected MHW/MCS events, characterized by 9 different properties, including:
+| Task | Walkthrough | MATLAB code |
+|---|---|---|
+| Detect both tails and plot events | [Tasmania](examples/an_example.md) | [an_example.m](examples/an_example.m) |
+| Compare the two versions | [Timing and validation](examples/mhw_efficiency.md) | [mhw_efficiency.m](examples/mhw_efficiency.m) |
+| Assign events across year boundaries | [Annual attribution](examples/annual_attribution.md) | [annual_attribution.m](examples/annual_attribution.m) |
+| Analyse seasonality | [Monthly and seasonal metrics](examples/seasonality.md) | [seasonality.m](examples/seasonality.m) |
+| Analyse severity | [Event categories](examples/category_analysis.md) | [category_analysis.m](examples/category_analysis.m) |
+| Compute EOFs of MHW days | [Annual days](examples/mhweof.md) | [mhweof.m](examples/mhweof.m) |
+| Compute EOFs of cumulative intensity | [Cumulative intensity](examples/mhweof_int.md) | [mhweof_int.m](examples/mhweof_int.m) |
+| Explore background warming | [Idealised pulses](examples/analytical_warming.md) | [analytical_warming.m](examples/analytical_warming.m) |
 
-<table>
-<colgroup>
-<col width="17%" />
-<col width="82%" />
-</colgroup>
-<thead>
-<tr class="header">
-<th>Property</th>
-<th>Description</th>
-</tr>
-</thead>
-<tbody>
-<tr class="odd">
-<td><code>mhw_onset</code></td>
-<td>A numeric vector indicating the onset date (YYYYMMDD) of each event. </td>
-</tr>
-<tr class="even">
-<td><code>mhw_end</code></td>
-<td>Similar to <code>mhw_onset</code>, but indicating the end date (YYYYMMDD). </td>
-</tr>
-<tr class="odd">
-<td><code>mhw_dur</code></td>
-<td>A numeric vector indicating the duration (days) of each event. </td>
-</tr>
-<tr class=“even”>
-<td><code>int_max</code></td>
-<td>A numeric vector indicating the maximum intensity of each event in unit of deg. C. </td>
-</tr>
-<tr class=“odd”>
-<td><code>int_mean</code></td>
-<td>A numeric vector indicating the mean intensity of each event in unit of deg. C. </td>
-</tr>
-<tr class=“even”>
-<td><code>int_var</code></td>
-<td>A numeric vector indicating the variance of intensity of each event. </td>
-</tr>
-<tr class=“odd”>
-<td><code>int_cum</code></td>
-<td>A numeric vector indicating the cumulative intensity of each event in unit of deg. C x days. </td>
-</tr>
-<tr class=“even”>
-<td><code>xloc</code></td>
-<td>A numeric vector indicating the location of each event in the x-dimension of temperature data. </td>
-</tr>
-<tr class=“odd”>
-<td><code>yloc</code></td>
-<td>A numeric vector indicating the location of each event in the y-dimension of temperature data. </td>
-</tr>
-</tbody>
-</table>
+Use [event_line](event_line.m) for site plots, [composites](composites.m) for composites and [mhw_warming](mhw_warming.m) for idealised temperature pulses. [mean_and_trend](mean_and_trend.m) retains the historical aggregation method. Check the annual attribution rules before interpreting trends.
 
-For information of other functions, please see `help` text via MATLAB. For practical tutorial and example, please see following contents.
+## Citation and licence
 
-Example
-----------
+Zhao, Z., & Marin, M. (2019). [A MATLAB toolbox to detect and analyze marine heatwaves](https://doi.org/10.21105/joss.01124). *Journal of Open Source Software*, 4(33), 1124.
 
-We provide [examples](https://github.com/ZijieZhaoMMHW/m_mhw1.0/tree/master/examples) about how to use functions in **`m_mhw`** and how to apply them to real-world data. 
+[GPL-3.0](LICENSE.txt) · [Contributing](docs/Contributing_to_mmhw.md) · [Code of conduct](docs/Code_of_Conduct.md) · [Earlier MATLAB, Python and R comparisons](testing/compare_M_R.md)
 
-Current examples include:
-
-[An example about how to apply m_mhw to real-world data](https://github.com/ZijieZhaoMMHW/m_mhw1.0/blob/master/examples/an_example.md) [(Codes)](https://github.com/ZijieZhaoMMHW/m_mhw1.0/blob/master/examples/an_example.m)
-
-[Analysing seasonality and monthly variability of MHWs](https://github.com/ZijieZhaoMMHW/m_mhw1.0/blob/master/examples/seasonality.md) [(Codes)](https://github.com/ZijieZhaoMMHW/m_mhw1.0/blob/master/examples/seasonality.m)
-
-[EOF analysis on annual MHW days](https://github.com/ZijieZhaoMMHW/m_mhw1.0/blob/master/examples/mhweof.md) [(Codes)](https://github.com/ZijieZhaoMMHW/m_mhw1.0/blob/master/examples/mhweof.m)
-
-[MHW Category Analysis](https://github.com/ZijieZhaoMMHW/m_mhw1.0/blob/master/examples/category_analysis.md) [(Codes)](https://github.com/ZijieZhaoMMHW/m_mhw1.0/blob/master/examples/category_analysis.m)
-
-[EOF analysis on annual MHW cumulative intensity](https://github.com/ZijieZhaoMMHW/m_mhw1.0/blob/master/examples/mhweof_int.md) [(Codes)](https://github.com/ZijieZhaoMMHW/m_mhw1.0/blob/master/examples/mhweof_int.m)
-
-[Comparison for the efficiency biases between `detect` and `detectc`](https://github.com/ZijieZhaoMMHW/m_mhw1.0/blob/master/examples/mhw_efficiency.md) [(Codes)](https://github.com/ZijieZhaoMMHW/m_mhw1.0/blob/master/examples/mhw_efficiency.m)
-
-[Why can MHWs last longer with little change in mean peak intensity?](examples/analytical_warming.md) [(Codes)](examples/analytical_warming.m)
-
-Issues
---------------------
-
-The results from this toolbox would be slightly different from outputs from Python and R modules. This is due to the fact that MATLAB follows different rules to calculate percentile thresholds. The number of detected events from this toolbox would be slightly less than that from Python and R. Please see a [comparison](https://github.com/ZijieZhaoMMHW/m_mhw1.0/blob/master/testing/compare_M_R.md). If you would like to get the same outputs as python, please set the optional input `'percentile'` as `'python'` (default is `'matlab'`).
-
-Contributing to **`m_mhw`**
-----------
-
-To contribute to the package please follow the guidelines [here](https://github.com/ZijieZhaoMMHW/m_mhw1.0/blob/master/docs/Contributing_to_mmhw.md).
-
-Please use this [link](https://github.com/ZijieZhaoMMHW/m_mhw1.0/issues) to report any bugs found.
-
-Citation
-----------
-If you use this toolbox, please cite the paper:
-
-Zhao, Z., & Marin, M. (2019). A MATLAB toolbox to detect and analyze marine heatwaves. Journal of Open Source Software, 4(33), 1124.
-
-Spoiler
-----------
-Currently working on an extension of this toolbox focusing on spatiotemporal trackings of MHWs. You can get a bit favour on it here now.
-![MHW Morphological](https://github.com/ZijieZhaoMMHW/m_mhw1.0/blob/master/store_figure/tasmansea_example.gif)
+The toolbox follows Hobday et al. (2016) and Schlegel et al. (2017). Related implementations include [marineHeatWaves](https://github.com/ecjoliver/marineHeatWaves) and heatwaveR. The joint percentile and parallel selection design also draws on [marine-extremes](https://github.com/Radianjayjay/marine-extremes). The C++ module here is independent and requires no Python or Rust installation.
 
 References
 ----------
@@ -247,7 +78,7 @@ Schlegel, R. W. and Smit, A. J, 2018. heatwaveR: A central algorithm for the det
 
 Oliver, E.C., Lago, V., Hobday, A.J., Holbrook, N.J., Ling, S.D. and Mundy, C.N., 2018. Marine heatwaves off eastern Tasmania: Trends, interannual variability, and predictability. Progress in Oceanography, 161, pp.116-130.
 
-Reynolds, Richard W., Thomas M. Smith, Chunying Liu, Dudley B. Chelton, Kenneth S. Casey, Michael G. Schlax, 2007: Daily High-Resolution-Blended Analyses for Sea Surface Temperature. J. Climate, 20, 5473-5496. 
+Reynolds, Richard W., Thomas M. Smith, Chunying Liu, Dudley B. Chelton, Kenneth S. Casey, Michael G. Schlax, 2007: Daily High-Resolution-Blended Analyses for Sea Surface Temperature. J. Climate, 20, 5473-5496.
 
 Contact
 -------
@@ -258,7 +89,7 @@ School of Earth Science, The University of Melbourne
 
 Parkville VIC 3010, Melbourne, Australia
 
-E-mail: <zijie.zhao@utas.edu.au> 
+E-mail: <zijie.zhao@utas.edu.au>
 
 Maxime Marin
 
@@ -266,5 +97,4 @@ CSIRO Oceans & Atmosphere, Indian Ocean Marine Research Centre
 
 Crawley 6009, Western Australia, Australia
 
-E-mail: <Maxime.Marin@csiro.au> 
-
+E-mail: <Maxime.Marin@csiro.au>

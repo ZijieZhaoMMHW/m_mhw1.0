@@ -4,18 +4,12 @@
 %% 1. Loading data
 
 % Load NOAA OI SST V2 data
-sst_full=NaN(32,32,datenum(2016,12,31)-datenum(1982,1,1)+1);
-for i=1982:2016;
-    file_here=['sst_' num2str(i)];
-    load(file_here);
-    eval(['data_here=sst_' num2str(i) ';'])
-    sst_full(:,:,(datenum(i,1,1):datenum(i,12,31))-datenum(1982,1,1)+1)=data_here;
-end
+[sst_full,time,dates] = mhw_sample();
 
 % This data includes SST in [147-155E, 45-37S] in resolution of 0.25 from
 % 1982 to 2016.
 
-load('lon_and_lat');
+load(fullfile(fileparts(which('mhw_sample')),'data','lon_and_lat.mat'));
 size(sst_full); %size of data
 datenum(2016,12,31)-datenum(1982,1,1)+1 % The temporal length is 35 years.
 
@@ -25,13 +19,17 @@ datenum(2016,12,31)-datenum(1982,1,1)+1 % The temporal length is 35 years.
 % traditional definition of MHWs (Hobday et al. 2016). We detected MHWs
 % during 1993 to 2016 for climatologies and thresholds in 1982 to 2005.
 tic
-[MHW,mclim,m90,mhw_ts]=detect(sst_full,datenum(1982,1,1):datenum(2016,12,31),datenum(1982,1,1),datenum(2005,12,31),datenum(1993,1,1),datenum(2016,12,31));; %take about 30 seconds.
+% Switch to @detect_mex after running build_mhw_mex.
+detector = @detect;
+[events,mclim,threshold,series] = detector(sst_full,time,dates{:},'Event','both');
+MHW = events.MHW;
+MCS = events.MCS;
+m90 = threshold(:,:,:,1);
+m10 = threshold(:,:,:,2);
+mhw_ts = series(:,:,:,1);
+mcs_ts = series(:,:,:,2);
+clear series threshold
 toc
-
-% Additionally, we also detect MCSs during 1982 to 2005 based on the same
-% climatologies. 
-
-[MCS,~,m10,mcs_ts]=detect(sst_full,datenum(1982,1,1):datenum(2016,12,31),datenum(1982,1,1),datenum(2005,12,31),datenum(1993,1,1),datenum(2016,12,31),'Event','MCS','Threshold',0.1);
 
 % Have a look of these two data.
 MHW(1:5,:);
@@ -42,9 +40,9 @@ MCS(1:5,:);
 % constructed in numeric format. We could change it to date format by
 % following steps.
 
-datevec(num2str(MHW{1:5,:}),'yyyymmdd') % vector
-datestr(datevec(num2str(MHW{1:5,:}),'yyyymmdd')) % string
-datenum(num2str(MHW{1:5,:}),'yyyymmdd') % number
+datevec(num2str(MHW.mhw_onset(1:5)),'yyyymmdd') % vector
+datestr(datevec(num2str(MHW.mhw_onset(1:5)),'yyyymmdd')) % string
+datenum(num2str(MHW.mhw_onset(1:5)),'yyyymmdd') % number
 
 %% 3. Visualizing MHW/MCS time series
 
@@ -64,25 +62,25 @@ event_line(sst_full,MCS,mclim,m10,[1 2],1982,[1994 1 1],[1994 12 31],'Event','MC
 % frequency, i.e. how many MHW events would be detected per year and how it
 % changes with time.
 
-[mean_freq,annual_freq,trend_freq,p_freq]=mean_and_trend(MHW,mhw_ts,1982,'Metric','Frequency');
+[mean_freq,annual_freq,trend_freq,p_freq]=mean_and_trend(MHW,mhw_ts,1993,'Metric','Frequency');
 
 % These four outputs separately represent the total mean, annual mean,
 % annual trend and associated p value of frequency.
 
 % This function could detect mean states and trends for six different
 % variables (Frequency, mean intensity, max intensity, duration and total
-% MHW/MCs days). 
+% MHW/MCs days).
 
 metric_used={'Frequency','MeanInt','MaxInt','CumInt','Duration','Days'};
 
 for i=1:6;
-    eval(['[mean_' metric_used{i} ',annual_' metric_used{i} ',trend_' metric_used{i} ',p_' metric_used{i} ']=mean_and_trend(MHW,mhw_ts,1982,' '''' 'Metric' '''' ',' 'metric_used{i}' ');'])
+    eval(['[mean_' metric_used{i} ',annual_' metric_used{i} ',trend_' metric_used{i} ',p_' metric_used{i} ']=mean_and_trend(MHW,mhw_ts,1993,' '''' 'Metric' '''' ',' 'metric_used{i}' ');'])
 end
 
 % plot mean and trend
 
 % It could be detected that, as a global hotspot, the oceanic region off
-% eastern Tasmania exhibits significant positive trends of MHW metrics. 
+% eastern Tasmania exhibits significant positive trends of MHW metrics.
 
 figure('pos',[10 10 1500 1500]);
 
@@ -97,7 +95,7 @@ for i=1:6;
     colormap(jet);
     s=colorbar('location','southoutside');
     title(metric_used{i},'fontname','consolas','fontsize',12);
-    
+
     subplot(2,6,i+6);
     eval(['mean_here=mean_' metric_used{i} ';']);
     eval(['t_here=trend_' metric_used{i} ';']);
@@ -120,7 +118,7 @@ end
 MHW_m=MHW{:,:};
 
 % Extract mean, max, cumulative intensity and duration.
-MHW_m=MHW_m(:,[3 4 5 7]); 
+MHW_m=MHW_m(:,[3 4 5 7]);
 
 [data_for_k,mu,sd]=zscore(MHW_m);
 
@@ -133,16 +131,16 @@ for i=2:20;
     for j=1:i;
         k_full=[k_full;nanmean(data_for_k(k==j,:))];
     end
-    
+
     k_cor=k_full(k,:);
     k_cor=k_cor(:);
-    
+
     [c,p]=corr([data_for_k(:) k_cor]);
-    
+
     index_full=[index_full;2];
     cor_full=[cor_full;c(1,2)];
-        
-        
+
+
 end
 
 figure('pos',[10 10 1500 1500]);
@@ -266,16 +264,16 @@ end_full=datenum(num2str(time_used(:,2)),'yyyymmdd')-datenum(1993,1,1)+1;
 for i=1:9;
     start_here=start_full(k==i);
     end_here=end_full(k==i);
-    
+
     index_here=[];
-    
+
     for j=1:length(start_here);
         period_here=start_here(j):end_here(j);
         index_here=[index_here;period_here(:)];
     end
-    
+
     eval(['sst_' num2str(i) '=nanmean(sst_1993_2016(:,:,index_here),3);'])
-    
+
 end
 
 color_used=hot;
@@ -288,10 +286,10 @@ for i=1:9;
     eval(['plot_here=sst_' num2str(i) ';']);
     subplot(3,3,plot_index(i));
     eval(['data_here=sst_' num2str(i) ';'])
-    
+
     m_contourf(lon_used,lat_used,data_here',-3:0.1:3,'linestyle','none');
-    
-    
+
+
     if i~=3;
     m_grid('xtick',[],'ytick',[]);
     else;
@@ -300,12 +298,11 @@ for i=1:9;
     m_gshhs_h('patch',[0 0 0]);
     colormap(color_used);
     caxis([0 2]);
-    
+
     title(['Group (' num2str(i) '):' num2str(round(prop_9(i)*100)) '%'],'fontsize',16);
-    
+
 end
 
-hp4=get(subplot(3,3,9),'Position');   
+hp4=get(subplot(3,3,9),'Position');
 s=colorbar('Position', [hp4(1)+hp4(3)+0.025  hp4(2)  0.025  0.85],'fontsize',14);
 s.Label.String='^{o}C';
-

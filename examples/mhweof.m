@@ -4,18 +4,12 @@
 %% 1. Loading data
 
 % Load NOAA OI SST V2 data
-sst_full=NaN(32,32,datenum(2016,12,31)-datenum(1982,1,1)+1);
-for i=1982:2016;
-    file_here=['sst_' num2str(i)];
-    load(file_here);
-    eval(['data_here=sst_' num2str(i) ';'])
-    sst_full(:,:,(datenum(i,1,1):datenum(i,12,31))-datenum(1982,1,1)+1)=data_here;
-end
+[sst_full,time,dates] = mhw_sample();
 
 % This data includes SST in [147-155E, 45-37S] in resolution of 0.25 from
 % 1982 to 2016.
 
-load('lon_and_lat');
+load(fullfile(fileparts(which('mhw_sample')),'data','lon_and_lat.mat'));
 
 %% 2. Detecting MHWs
 
@@ -23,11 +17,11 @@ load('lon_and_lat');
 % traditional definition of MHWs (Hobday et al. 2016). We detected MHWs
 % during 1993 to 2016 for climatologies and thresholds in 1982 to 2005.
 tic
-[MHW,mclim,m90,mhw_ts]=detect(sst_full,datenum(1982,1,1):datenum(2016,12,31),datenum(1982,1,1),datenum(2005,12,31),datenum(1993,1,1),datenum(2016,12,31)); %take about 30 seconds.
+[MHW,mclim,m90,mhw_ts] = detect(sst_full,time,dates{:});
 toc
 %% 3. Preparing EOF data
 % Inspired by Oliver et al. (2018), we aim to perform an EOF analysis on
-% annual MHW days 
+% annual MHW days
 
 % Generating date matrix
 date_used=datevec(datenum(1993,1,1):datenum(2016,12,31));
