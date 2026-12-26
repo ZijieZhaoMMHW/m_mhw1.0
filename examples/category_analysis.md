@@ -49,7 +49,7 @@ MHW(1:5,end)
 
 Here we can see the first 5 MHW events are all assigned to category 1, which is 'moderate' MHW based on Hobday's definition ([Hobday et al., 2018](https://www.jstor.org/stable/26542662)).
 
-The output category_ts is the time series representation of MHW category.
+Each day of an event, including a joined gap, is assigned the maximum category of that event in `category_ts`.
 
 ```matlab
 category_ts(1,1,datenum(1993,4,20)-datenum(1993,1,1)+1)
@@ -59,10 +59,13 @@ Here we can see there is a category-1 MHW at Apr/20/1993 in x1 y1 location.
 
 Frequency of MHWs for each category
 -------------
-Here we do some initial analysis to get frequency of MHWs for each category. Here we use `bwlabel` from the Image Processing Toolbox.
+Here we use `bwlabel` from the Image Processing Toolbox to count events in each category. We identify ocean grid points from the SST so that we also include grid points with no MHWs.
 
 ```matlab
-MHW_loc=unique(MHW{:,8:9},'rows');
+idx=time>=dates{3} & time<=dates{4};
+ocean_index=any(~isnan(sst_full(:,:,idx)),3);
+[ix,iy]=find(ocean_index);
+MHW_loc=[ix iy];
 freq_category=NaN(32,32,4); %lon - lat - category
 for x=1:size(MHW_loc,1)
     ts_here=squeeze(category_ts(MHW_loc(x,1),MHW_loc(x,2),:));
@@ -79,9 +82,7 @@ Mean annual MHW days for each category
 Here we do some initial analysis to get mean annual MHW days for each category.
 
 ```matlab
-MHW_loc=unique(MHW{:,8:9},'rows');
 mhwday_category=NaN(32,32,4); %lon - lat - category
-ocean_index=~isnan(nanmean(category_ts,3));
 for c=1:4
     % calculating annual MHW days
     mhwday_here=nansum(category_ts==c,3);

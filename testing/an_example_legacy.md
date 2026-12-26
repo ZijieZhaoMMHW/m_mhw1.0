@@ -1,6 +1,8 @@
 An example about applying **`m_mhw`** to real-world data
 ==================================================================
 
+> This is the earlier example. For the current MATLAB and MEX versions, see [the Tasmanian example](../examples/an_example.md).
+
 We provide an example about applying **`m_mhw`** to real-world data. In this example, we use **`m_mhw`** to detect and analyze MHWs off eastern Tasmania during 1993 - 2016 using SST from 1982 to 2016.
 
 Here we keep the [earlier example](an_example_legacy.m) with separate calls to `detect` for MHWs and MCSs. For the two detection methods and the figures shown below, have a look at [the current example](../examples/an_example.md). The group numbers may change when we run kmeans again.

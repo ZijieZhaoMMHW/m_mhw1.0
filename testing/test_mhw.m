@@ -11,6 +11,7 @@ addpath(core,fullfile(root,'testing'),'-begin');
 assert(strcmp(which('detect'),fullfile(core,'detect.m')) && ...
        strcmp(which('detects'),fullfile(core,'detects.m')), ...
        'Switch to the intended toolbox root before testing.');
+test_event_match();
 test_detection();
 test_series(includeMex);
 if includeMex, test_engine(); end

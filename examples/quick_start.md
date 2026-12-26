@@ -55,8 +55,8 @@ After compiling the MEX version, we could also call the two functions directly a
 MHW = detect(sst,t,dates{:});
 MHW_mex = detect_mex(sst,t,dates{:});
 MHW_mex1 = detect_mex(sst,t,dates{:},'NumThreads',1);
-assert(isequaln(MHW,MHW_mex))
-assert(isequaln(MHW,MHW_mex1))
+assert(mhw_event_match(MHW,MHW_mex))
+assert(isequaln(MHW_mex,MHW_mex1))
 ```
 
-Here we get the same table using one thread and the default of eight threads. We could also set [`NumThreads`](../docs/detection.md#running-several-jobs) in `detectc_mex` and `detects_mex`. All three MEX functions accept [`'percentile','python'`](../README.md#percentile-options). Here we use the default MATLAB percentile. Let’s have a look at [how to visualize these events](an_example.md).
+Here we get exactly the same table using one thread and the default of eight threads. When comparing pure MATLAB with MEX, [`mhw_event_match`](../docs/detection.md#comparing-the-results) allows for rounding in the intensity statistics. We could also set [`NumThreads`](../docs/detection.md#running-several-jobs) in `detectc_mex` and `detects_mex`. All three MEX functions accept [`'percentile','python'`](../README.md#percentile-options). Here we use the default MATLAB percentile. Let’s have a look at [how to visualize these events](an_example.md).

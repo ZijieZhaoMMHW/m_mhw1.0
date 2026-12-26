@@ -80,9 +80,21 @@ end
 function compare(args)
 [ref{1:6}]=detect(args{:});
 [actual{1:6}]=detect_mex(args{:});
-for j=1:6
-    assert(isequaln(ref{j},actual{j}),'Unexpected native output %d.',j);
+if isstruct(ref{1})
+    assert(isequaln(ref{1},actual{1}),'Different joint event tables.');
+else
+    assert(mhw_event_match(ref{1},actual{1}),'Different event tables.');
 end
+check_anomaly(ref{2},actual{2},'Native climatology')
+check_anomaly(ref{4},actual{4},'Native daily intensity')
+assert(isequaln(ref([3 5]),actual([3 5])),'Different thresholds or categories.');
+for outputs={ref,actual}
+    data=outputs{1};
+    assert(isequaln(data{6}.mclim,data{2}) && isequaln(data{6}.m90,data{3}));
+end
+assert(isequaln(ref{6}.settings,actual{6}.settings),'Different baseline settings.');
 assert(isequaln(actual{1},detect_mex(args{:})));
-assert(isequaln(detectc(args{:}),detectc_mex(args{:})));
+g=detectc(args{:});
+h=detectc_mex(args{:});
+assert(isequaln(g,h) || mhw_event_match(g,h),'Different events by grid point.');
 end

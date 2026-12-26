@@ -24,12 +24,18 @@ if includeMex, names(5:6)={'detect_mex_1','detectc_mex_1'}; end
 for i=2:n
     f = methods{i};
     [out{1:5}] = f(args{:},options{i}{:});
-    if iscell(out{1})
-        g = out{1}.';
-        assert(isequaln(vertcat(g{:}),table2array(ref{1})));
-    else
-        assert(isequaln(ref{1},out{1}));
+    events=out{1};
+    if iscell(events)
+        g=events.';
+        events=array2table(vertcat(g{:}),'VariableNames',ref{1}.Properties.VariableNames);
+        clear g
     end
+    if ~isequaln(ref{1},events)
+        [same,delta]=mhw_event_match(ref{1},events);
+        assert(same,'Different events from %s.',names{i});
+        fprintf('%s, maximum differences in columns 4 to 7: %s\n',names{i},mat2str(delta,4));
+    end
+    clear events
     assert(isequaln(ref(2:5),out(2:5)),'Different grids from %s.',names{i});
     clear out
 end

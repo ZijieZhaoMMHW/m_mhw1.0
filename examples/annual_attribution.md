@@ -14,9 +14,11 @@ detector = @detect;       % Pure MATLAB
 
 The example uses daily NOAA OI SST V2 at grid point (1,2) off eastern Tasmania. It follows the toolbox’s [original example](../examples/an_example.m), with a fixed 1982–2005 climatology and continuous detection over 1993–2016. The same catalogue supplies all four annual summaries.
 
-After loading `sst` and `time` in section 1 of the script, we detect the events for the whole period.
+Here we select grid point (1,2) from the [sample SST](../m_mhw/mhw_sample.m) and detect the events for the whole period. The script reads the same grid point one year at a time.
 
 ```matlab
+[sst_full,time] = mhw_sample();
+sst = sst_full(1,2,:);
 first_day = datenum(1993,1,1);
 last_day = datenum(2016,12,31);
 [MHW,~,~,mhw_ts] = detector(sst,time,datenum(1982,1,1),datenum(2005,12,31),first_day,last_day);

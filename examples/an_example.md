@@ -117,12 +117,12 @@ We could see that this year is dominated by four different MCS events, majorly i
 Mean states and trends
 -------------
 
-In this section, we would like to see the mean states and trends of MHW properties (frequency, duration, maximum intensity, mean intensity, cumulative intensity and MHW days). Similar approach has been done by Oliver et al. (2018). In this section, we use **`m_map`** toolbox (https://www.eoas.ubc.ca/~rich/map.html) to visualize resultant outputs.
+In this section, we would like to see the mean states and trends of MHW properties (frequency, duration, maximum intensity, mean intensity, cumulative intensity and MHW days). Similar approach has been done by Oliver et al. (2018). Here we use the Statistics and Machine Learning Toolbox for the trends and clustering, the Image Processing Toolbox for identifying events in the daily time series and [M_Map](https://www.eoas.ubc.ca/~rich/map.html) for the maps.
 
 ```matlab
 % This function could detect mean states and trends for six different
-% variables (Frequency, mean intensity, max intensity, duration and total
-% MHW/MCs days).
+% variables (frequency, mean intensity, maximum intensity, cumulative
+% intensity, duration and MHW/MCS days).
 
 metric_used={'Frequency','MeanInt','MaxInt','CumInt','Duration','Days'};
 
@@ -131,7 +131,9 @@ for i=1:6;
 end
 ```
 
-For each metric, we get four outputs, which are `mean_?`, `annual_?`, `trend_?`, `p_?`, separately indicating the metric over the whole period, annual values, annual trend and a flag for the trend. Here `p_?` is 0 if the confidence interval of the trend spans both negative and positive values, and 1 otherwise.
+For each metric, we get four outputs, `mean_?`, `annual_?`, `trend_?` and `p_?`, giving the metric over the whole period, annual values, annual trend and a flag for the trend. Here `p_?` is 0 if the confidence limits of the trend have opposite signs and 1 if their product is nonnegative.
+
+What happens to a MHW which starts in December and ends in January? For `Frequency`, [mean_and_trend](../m_mhw/mean_and_trend.m) counts this event once over the whole period and once in each of the two annual counts. See [four ways of assigning events to years](annual_attribution.md).
 
 See if we could plot them. Here we show the mean states in the first row and annual trends in the second row.
 
@@ -183,10 +185,10 @@ end
 
 We could see that MHW frequency and MHW days increase over most of the oceanic region off eastern Tasmania.
 
-Applying cluster algoirthm to MHW - A kmeans example.
+Grouping MHWs using k-means
 -------------
 
-We get so many MHW events. Could we use some cluster algorithms to divide them into different groups based on their properties? Let's try kmeans. We use mean, maximum, cumulative intensity and duration as variable for cluster algorithm.
+We get so many MHW events. Could we divide them into different groups based on their properties? Let’s try k-means using duration, maximum intensity, mean intensity and cumulative intensity.
 
 ```matlab
 % Change it to matrix;
@@ -219,7 +221,7 @@ for i=2:20;
 
     [c,p]=corr([data_for_k(:) k_cor]);
 
-    index_full=[index_full;2];
+    index_full=[index_full;i];
     cor_full=[cor_full;c(1,2)];
 
 

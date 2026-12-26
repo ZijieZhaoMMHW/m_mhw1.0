@@ -38,7 +38,10 @@ category_ts(1,1,datenum(1993,4,20)-datenum(1993,1,1)+1)
 
 %% 3. Frequency of MHWs for each category
 % Here we do some initial analysis to get frequency of MHWs for each category
-MHW_loc=unique(MHW{:,8:9},'rows');
+idx=time>=dates{3} & time<=dates{4};
+ocean_index=any(~isnan(sst_full(:,:,idx)),3);
+[ix,iy]=find(ocean_index);
+MHW_loc=[ix iy];
 freq_category=NaN(32,32,4); %lon - lat - category
 for x=1:size(MHW_loc,1)
     ts_here=squeeze(category_ts(MHW_loc(x,1),MHW_loc(x,2),:));
@@ -51,9 +54,7 @@ end
 
 %% 4. Annual MHW days for each category
 % Here we do some initial analysis to get annual MHW days for each category
-MHW_loc=unique(MHW{:,8:9},'rows');
 mhwday_category=NaN(32,32,4); %lon - lat - category
-ocean_index=~isnan(nanmean(category_ts,3));
 for c=1:4
     % calculating annual MHW days
     mhwday_here=nansum(category_ts==c,3);

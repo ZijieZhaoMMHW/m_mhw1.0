@@ -34,7 +34,8 @@ toc
 date_used=datevec(datenum(1993,1,1):datenum(2016,12,31));
 
 % Determining land index
-land_index=isnan(nanmean(mhw_ts,3));
+idx=time>=dates{3} & time<=dates{4};
+land_index=all(isnan(sst_full(:,:,idx)),3);
 
 % Monthly
 mhwday_month=NaN(size(mhw_ts,1),size(mhw_ts,2),12); % lon-lat-month
@@ -65,7 +66,7 @@ for i=1:4
     mhwint_seas(:,:,i)=mean(mhw_ts(:,:,index_used),3,'omitnan');
 end
 mhwday_seas(repmat(land_index,1,1,4))=nan;
-% mhwday_seas (days/month) is the average number of MHW days in each season during
+% mhwday_seas is the mean number of MHW days per month in each season during
 % 1993-2016
 % mhwint_seas (^{o}C) is the average intensity of MHW days in each season during
 % 1993-2016

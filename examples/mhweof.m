@@ -33,7 +33,8 @@ toc
 date_used=datevec(datenum(1993,1,1):datenum(2016,12,31));
 
 % Determining land index
-land_index=isnan(nanmean(mhw_ts,3));
+idx=time>=dates{3} & time<=dates{4};
+land_index=all(isnan(sst_full(:,:,idx)),3);
 
 % Annual MHW days
 mhwdays=NaN(32,32,2016-1993+1);

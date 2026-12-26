@@ -53,10 +53,11 @@ date_used=datevec(datenum(1993,1,1):datenum(2016,12,31));
 
 The  matrix `date_used` is a date-vector variable, where each row corresponds to the date (year-month-day-hour) of a particular time point during 1993-2016.
 
-We also need the land index, indicating the location of lands where no MHW found.
+Here we identify land from missing SST throughout the detection period. An ocean grid point with SST but no MHWs has zero MHW days.
 
 ```matlab
-land_index=isnan(nanmean(mhw_ts,3));
+idx=time>=dates{3} & time<=dates{4};
+land_index=all(isnan(sst_full(:,:,idx)),3);
 ```
 
 Then we calculate the monthly average of MHW days and MHW intensity based on data during 1993-2016. This could be easily achieved by using a loop from 1-12.
@@ -91,9 +92,7 @@ end
 mhwday_seas(repmat(land_index,1,1,4))=nan;
 ```
 
-`mhwday_seas` (days/month) is the average number of MHW days in each season during
-1993-2016, and `mhwint_seas` (°C) is the average intensity of MHW days in each season during
-1993-2016.
+How many MHW days do we get in a typical summer month? For December, January and February we divide the total number of MHW days by 3 × 24 months. We do the same for the other seasons. Thus `mhwday_seas` gives days per month. For `mhwint_seas` (°C), we average the intensity over all MHW days in each season during 1993–2016.
 
 Simple visualization
 -------------
@@ -143,4 +142,4 @@ set(s,'ticks',0:.5:3);
 
 ![MHW days per month and MHW intensity in the four austral seasons](../figures/mhwseas.png)
 
-The first row of the figure corresponds to the average number of MHW days in each season, and the second row is the average intensity of MHW days in each season.
+The first row of the figure shows the average number of MHW days per month in each season, and the second row is the average intensity of MHW days in each season.

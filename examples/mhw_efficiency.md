@@ -32,15 +32,15 @@ assert(isequaln(table2array(local),G{1,1}))
 assert(height(E)==70097)
 ```
 
-With MEX available, compare both layouts with their pure MATLAB equivalents. The native table writer emits rows in the same order.
+With MEX available, compare both layouts with their pure MATLAB equivalents. The native table writer emits rows in the same order. The timing example reports any [rounding differences in intensity](../docs/detection.md#comparing-the-results) during the warm-up. The two MEX thread settings should give exactly the same results.
 
 ```matlab
 E_mex = detect_mex(sst,t,dates{:});
 G_mex = detectc_mex(sst,t,dates{:});
-assert(isequaln(E_mex,E) && isequaln(G_mex,G))
+assert(mhw_event_match(E_mex,E) && mhw_event_match(G_mex,G))
 E1 = detect_mex(sst,t,dates{:},'NumThreads',1);
 G1 = detectc_mex(sst,t,dates{:},'NumThreads',1);
-assert(isequaln(E1,E) && isequaln(G1,G))
+assert(isequaln(E1,E_mex) && isequaln(G1,G_mex))
 ```
 
 Timing depends on the grid, event count and output size. For a [single CPU per job](../docs/detection.md#running-several-jobs), start MATLAB with `-singleCompThread` and use `'NumThreads',1` in each MEX call.

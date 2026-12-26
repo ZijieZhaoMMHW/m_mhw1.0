@@ -53,10 +53,11 @@ date_used=datevec(datenum(1993,1,1):datenum(2016,12,31));
 
 The  matrix `date_used` is a date-vector variable, where each row corresponds to the date (year-month-day-hour) of a particular time point during 1993-2016.
 
-We also need the land index, indicating the location of lands where no MHW found.
+Here we identify land from missing SST throughout the detection period. An ocean grid point with SST but no MHWs has zero MHW days.
 
 ```matlab
-land_index=isnan(nanmean(mhw_ts,3));
+idx=time>=dates{3} & time<=dates{4};
+land_index=all(isnan(sst_full(:,:,idx)),3);
 ```
 
 Then we calculate the annual MHW days.
@@ -77,7 +78,7 @@ Performing EOF analysis
 -------------
 Here we manually perform EOF analysis on annual MHW days.
 
-Firstly, we need to spatially weighted the data.
+Firstly, we weight annual MHW days by the cosine of latitude, as in the original example. The [cumulative intensity example](mhweof_int.md) uses the square root of this weight.
 
 ```matlab
 [lat2,~]=meshgrid(lat_used,lon_used);

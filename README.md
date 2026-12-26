@@ -7,7 +7,7 @@
 > - We sped up the **pure MATLAB** functions and added [**C++ MEX** versions](#choose-a-version) with [1 to 8 threads](#choosing-the-number-of-threads) (default 8).
 > - Both versions support [MATLAB and Python percentiles](#percentile-options). We can now [detect MHWs and MCSs in one call](docs/detection.md#shared-baseline-and-joint-detection) and reuse the climatology and thresholds.
 > - Only need `mhw_ts`? Use [**`detects`** or **`detects_mex`**](#daily-intensity-without-an-event-table) to return daily intensity without computing event statistics.
-> - In our [global OISST example on UCI HPC3](#global-marine-heatwave-detection-on-uci-hpc3), **`detect_mex`** processed **42 years of daily SST in 95.93 s** on 64 CPUs using prepared spatial blocks.
+> - In our [global OISST example on UCI HPC3](#global-marine-heatwave-detection-on-uci-hpc3), we detected **65,769,177 MHWs** in 42 years of daily SST. With 64 CPUs and prepared spatial blocks, **`detect_mex`** took **88–115 s** across two runs and two ways of sharing the CPUs.
 
 Detect marine heatwaves (MHWs) and marine cold spells (MCSs) in daily temperature records, from one site to a spatial grid. Both versions use the same calendar, event definitions and output formats.
 
@@ -77,10 +77,14 @@ build_mhw_mex
 [sst,t,dates] = mhw_sample();
 MHW = detect(sst,t,dates{:});
 E = detect_mex(sst,t,dates{:});
-assert(isequaln(E,MHW))
+[same,delta] = mhw_event_match(E,MHW);
+assert(same)
+disp(delta)
 addpath('testing','-end')
 test_mhw(true)
 ```
+
+Do we get exactly the same MHWs? Here `delta` gives the largest absolute differences in peak, mean, standard deviation and cumulative intensity. We get four zeros on our Mac with MATLAB R2020a. On UCI HPC3 with R2024b, the same 70,097 MHWs agree in dates, locations, durations, peaks and categories. The largest difference in cumulative intensity is 7.96 × 10⁻¹³ °C·days. See [how we compare the results](docs/detection.md#comparing-the-results).
 
 The C++ module computes the climatology, thresholds, circular smoothing, run detection, gap merging, statistics, categories and optional daily grids. MATLAB handles input checks, calendar conversion and public output formats. Use double baseline data and probabilities for MEX. Pure MATLAB also accepts single-precision data. Rebuild the MEX whenever the C++ source changes.
 
@@ -155,7 +159,7 @@ Here we use `'NumThreads',1` and `'NumThreads',8` for **`detect_mex`** and **`de
 
 ### Agreement between catalogues
 
-- Pure MATLAB and MEX matched exactly on [all six outputs](testing/netcdf/results/full_outputs.csv) across 24 combinations of MEX thread count (1 or 8), percentile rule, output layout and event selection (warm, cold or both). All 12 additional checks of `detects_mex` also matched the daily outputs of `detect`.
+- With MATLAB R2020a on our Mac, pure MATLAB and MEX matched exactly on [all six outputs](testing/netcdf/results/full_outputs.csv) across 24 combinations of MEX thread count (1 or 8), percentile rule, output layout and event selection (warm, cold or both). All 12 additional checks of `detects_mex` also matched the daily outputs of `detect`.
 - Type 7 matched all 70,777 heatwaves from Oliver's [marineHeatWaves](https://github.com/ecjoliver/marineHeatWaves) by cell, onset, end and category. The largest absolute peak intensity difference was below 2 × 10⁻¹⁴ °C.
 - Changing from Type 5 to Type 7 changed which events qualified. The two catalogues shared 64,817 heatwaves with identical cells and dates. The corresponding [marine-extremes](https://github.com/Radianjayjay/marine-extremes) modes matched all cell and date pairs for each rule.
 - [heatwaveR](https://github.com/robwschlegel/heatwaveR) and [heatwave3](https://github.com/robwschlegel/heatwave3) agreed on all 70,768 heatwaves by cell, dates and category. Of these, 70,394 matched Oliver's results by cell and dates.
@@ -181,15 +185,15 @@ These timings describe the tested workflows on a 10-core Apple M4 with 16 GiB RA
 
 Here we detected **65,769,177 MHWs at 691,150 ocean grid points** using daily 0.25° OISST. We detected MHWs from **1982 to 2023** using **1982 to 2012** for the climatology and threshold. How long did this take with 64 CPUs?
 
-| Function | Tasks × CPUs per task | Elapsed time (s) | MHWs |
-|---|---:|---:|---:|
-| **`detect_mex`** (8 threads) | 8 × 8 | **95.932** | 65,769,177 |
-| **`detect_mex`** (1 thread) | 64 × 1 | **106.634** | 65,769,177 |
-| **`detect`** | 64 × 1 | **113.122** | 65,769,177 |
+| Function | Tasks × CPUs per task | First run (s) | Second run (s) | MHWs per run |
+|---|---:|---:|---:|---:|
+| **`detect_mex`** (8 threads) | 8 × 8 | **95.932** | 115.010 | 65,769,177 |
+| **`detect_mex`** (1 thread) | 64 × 1 | 106.634 | **88.473** | 65,769,177 |
+| **`detect`** | 64 × 1 | 113.122 | 121.607 | 65,769,177 |
 
 All three runs matched by grid point, onset, end, duration, peak intensity and category. Both MEX runs agreed exactly on all ten fields. Three intensity statistics differed slightly between MATLAB and MEX. The largest absolute difference in mean intensity was about 1.24 × 10⁻¹⁴ °C.
 
-We ran each method once on the same node. These times include MATLAB startup, reading the prepared blocks, detection and saving the events. We prepared the SST once in 249 s. See [how we submitted the jobs, compared all ten fields and plotted the results](examples/global_mhw_hpc/README.md).
+Which is faster on a supercomputer? Eight tasks with eight threads each were faster in the [first run](examples/global_mhw_hpc/results/timings.csv). In the [second run](examples/global_mhw_hpc/results/repeat/timings.csv), 64 tasks with one thread each were faster. Each run used one node. The times include MATLAB startup, reading the prepared blocks, detection and saving the events. Preparing the SST took another 249 s and 233 s, respectively. See [how we submitted the jobs, compared all ten fields and plotted the results](examples/global_mhw_hpc/README.md).
 
 [![Global MHW frequency, duration, intensity and days from 1982 to 2023](figures/global_mhw.png)](examples/global_mhw_hpc/README.md)
 
@@ -210,7 +214,9 @@ Start with the [detector selection](#choose-the-detector-in-an-example) in the f
 | Compute EOFs of cumulative intensity | [Cumulative intensity](examples/mhweof_int.md) | [mhweof_int.m](examples/mhweof_int.m) |
 | Explore background warming | [Idealised pulses](examples/analytical_warming.md) | [analytical_warming.m](examples/analytical_warming.m) |
 
-The map sections use [M_Map](https://www.eoas.ubc.ca/~rich/map.html). Category maps also use cmocean. The category counts and some trend metrics use the Image Processing Toolbox. You can run the detection sections before installing these plotting and analysis dependencies.
+We ran all seven local detection examples with both versions in MATLAB R2020a. The event tables, daily series and results of the subsequent analyses agreed exactly. See [how to compare results on another MATLAB release](docs/detection.md#comparing-the-results).
+
+The map sections use [M_Map](https://www.eoas.ubc.ca/~rich/map.html). Category maps also use cmocean. The category counts and some trend metrics use the Image Processing Toolbox. The trends and k-means analysis use the Statistics and Machine Learning Toolbox. You can run the detection sections before installing the mapping packages.
 
 Use [event_line](m_mhw/event_line.m) for site plots, [composites](m_mhw/composites.m) for composites and [mhw_warming](m_mhw/mhw_warming.m) for idealised temperature pulses. [mean_and_trend](m_mhw/mean_and_trend.m) retains the historical aggregation method. Check the annual attribution rules before interpreting trends.
 

@@ -4,6 +4,8 @@ The benchmark measures wall time from opening one NetCDF file through obtaining 
 
 ## Observed results
 
+Here we used MATLAB R2020a Update 8 on macOS. We keep the [NetCDF validation](scripts/validate_netcdf.m) strict so that the CSV records exact equality. When running another MATLAB release, see [how to inspect differences in intensity](../../docs/detection.md#comparing-the-results).
+
 Here **`detect_mex`** took **0.5515 s** with one thread and **0.2131 s** with eight threads to find the same 70,097 MHWs, including the NetCDF read. This gave a speedup of **2.59×**. Switching from the default Type 5 to Type 7 changes the percentile interpolation. The comparison operators remain inclusive.
 
 We timed 33 runs of the current and original MATLAB functions, including the C++ MEX versions. For the one-thread MEX runs we started MATLAB with `-singleCompThread` and used `'NumThreads',1`. The 24 Python and R trials come from the earlier comparison on this machine using the same NetCDF file.

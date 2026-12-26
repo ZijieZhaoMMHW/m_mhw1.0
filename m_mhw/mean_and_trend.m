@@ -34,14 +34,15 @@ function [mean_metric,annual_metric,trend_metric,p_metric]=mean_and_trend(MHW,mh
 %   of MHW/MCS metrics.
 %   
 %   annual_metric - A 3D numeric matrix (m-by-n-by-Y) containing annual
-%   mean MHW/MCS metrics, whre Y indicates the number of year based on the
+%   mean MHW/MCS metrics, where Y indicates the number of year based on the
 %   start year DATA_START and the size of MHW_TS.
 %
 %   trend_metric - A 2D numeric matrix (m-by-n) containing linear trend
 %   calculated from ANNUAL_METRIC in unit of 'unit of metric/year'.
 %
-%   p_metric - A 2D numeric matrix (m-by-n) containing p value of
-%   TREND_METRIC.
+%   p_metric - A flag based on the confidence interval of the trend.
+%   It is 0 when the limits have opposite signs and 1 when their
+%   product is nonnegative. Unprocessed grid points have NaN.
 
 
 paramNames = {'Metric'};
@@ -72,7 +73,7 @@ switch vMetric
         
         loc_u=unique(MHW(:,8:9),'rows');
         
-        for i=1:size(loc_u)
+        for i=1:size(loc_u,1)
             ts_here=squeeze(mhw_ts(loc_u(i,1),loc_u(i,2),:));
             bw=bwconncomp(~isnan(ts_here));
             mean_metric(loc_u(i,1),loc_u(i,2))=nanmean(cellfun(@length,bw.PixelIdxList));
@@ -109,7 +110,7 @@ switch vMetric
             annual_metric(:,:,i-years_mhw(1)+1)=nanmax(mhw_ts(:,:,index_here),[],3);
         end
         
-         for i=1:size(loc_u)
+         for i=1:size(loc_u,1)
             [b,bint]=regress(squeeze(annual_metric(loc_u(i,1),loc_u(i,2),:)),...
                 [ones(length(years_mhw),1) (1:length(years_mhw))']);
             trend_metric(loc_u(i,1),loc_u(i,2))=b(2);
@@ -136,7 +137,7 @@ switch vMetric
             annual_metric(:,:,i-years_mhw(1)+1)=nanmean(mhw_ts(:,:,index_here),3);
         end
         
-         for i=1:size(loc_u)
+         for i=1:size(loc_u,1)
             [b,bint]=regress(squeeze(annual_metric(loc_u(i,1),loc_u(i,2),:)),...
                 [ones(length(years_mhw),1) (1:length(years_mhw))']);
             trend_metric(loc_u(i,1),loc_u(i,2))=b(2);
@@ -157,7 +158,7 @@ switch vMetric
         
         loc_u=unique(MHW(:,8:9),'rows');
         
-        for i=1:size(loc_u)
+        for i=1:size(loc_u,1)
             ts_here=squeeze(mhw_ts(loc_u(i,1),loc_u(i,2),:));
             bw=bwconncomp(~isnan(ts_here));
             mean_metric(loc_u(i,1),loc_u(i,2))=nanmean(cellfun(@(x)nansum(ts_here(x)),bw.PixelIdxList));
@@ -194,7 +195,7 @@ switch vMetric
             annual_metric(:,:,i-years_mhw(1)+1)=nansum(~isnan(mhw_ts(:,:,index_here)),3);
         end
         
-         for i=1:size(loc_u)
+         for i=1:size(loc_u,1)
             [b,bint]=regress(squeeze(annual_metric(loc_u(i,1),loc_u(i,2),:)),...
                 [ones(length(years_mhw),1) (1:length(years_mhw))']);
             trend_metric(loc_u(i,1),loc_u(i,2))=b(2);
@@ -214,7 +215,7 @@ switch vMetric
         
         loc_u=unique(MHW(:,8:9),'rows');
         
-        for i=1:size(loc_u)
+        for i=1:size(loc_u,1)
             ts_here=squeeze(mhw_ts(loc_u(i,1),loc_u(i,2),:));
             bw=bwconncomp(~isnan(ts_here));
             mean_metric(loc_u(i,1),loc_u(i,2))=length(bw.PixelIdxList)./length(years_mhw);

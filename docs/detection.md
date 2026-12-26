@@ -121,6 +121,26 @@ assert(isequaln(MHW,MHW8))
 
 `detectc_mex` accepts the same option for cell output. Omit `NumThreads` when calling the pure MATLAB functions.
 
+## Comparing the results
+
+Do we get the same events? Here we compare the two tables for a single tail.
+
+```matlab
+[sst,t,dates] = mhw_sample();
+E = detect(sst,t,dates{:});
+E8 = detect_mex(sst,t,dates{:});
+[same,delta] = mhw_event_match(E,E8);
+assert(same)
+disp(delta)
+disp(isequaln(E,E8))
+```
+
+[`mhw_event_match`](../m_mhw/mhw_event_match.m) compares two tables or two cell arrays in the same order. For joint detection, compare `.MHW` and `.MCS` separately. The dates, durations, grid indices, categories and locations of missing values must agree exactly. The four entries of `delta` are the largest absolute differences in `int_max`, `int_mean`, `int_var` and `int_cum`. We allow up to 10⁻¹² °C for the first three and 10⁻¹¹ °C·days for the last. A different event or cell layout fails the comparison.
+
+Use `isequaln` to check exact equality, as we do when changing the MEX thread count. With MATLAB R2024b on UCI HPC3, the Tasmanian example had small differences in mean, standard deviation and cumulative intensity. Peak intensity, climatology, thresholds, daily intensity and daily categories agreed exactly.
+
+In the synthetic tests with missing values or a wide sampling window, the last decimal places of the climatology and anomalies can also differ with the order of summation. Here we [check these two fields](../testing/private/check_anomaly.m) to within 10⁻¹² °C. We still require identical thresholds, categories and locations of missing values. The [NetCDF comparison](../testing/netcdf/README.md) records exact equality for each output.
+
 ## Build and validate
 
 From the repository root, use `which detect -all` to identify other toolbox copies on the path. The first result should be [m_mhw/detect.m](../m_mhw/detect.m). Here we also add the [testing folder](../testing) to compare with the original reference functions.

@@ -91,8 +91,8 @@ s.Position(1:2)=[.5175-s.Position(3)/2 .023];
 % annual trend and a flag based on the confidence interval of the trend.
 
 % This function could detect mean states and trends for six different
-% variables (Frequency, mean intensity, max intensity, duration and total
-% MHW/MCs days).
+% variables (frequency, mean intensity, maximum intensity, cumulative
+% intensity, duration and MHW/MCS days).
 
 metric_used={'Frequency','MeanInt','MaxInt','CumInt','Duration','Days'};
 
@@ -142,10 +142,10 @@ for i=1:6;
     title(['Trend - ' metric_used{i}],'fontweight','bold','fontsize',22);
 end
 
-%% 5. Applying cluster algoirthm to MHW - A kmeans example.
+%% 5. Grouping MHWs using k-means
 
 % We get so many MHWs now.... Could we distinguish them into different
-% gropus based on their metrics?
+% groups based on their metrics?
 
 % Change it to matrix;
 MHW_m=MHW{:,:};
@@ -173,7 +173,7 @@ for i=2:20;
 
     [c,p]=corr([data_for_k(:) k_cor]);
 
-    index_full=[index_full;2];
+    index_full=[index_full;i];
     cor_full=[cor_full;c(1,2)];
 
 

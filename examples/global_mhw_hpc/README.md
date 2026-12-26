@@ -67,7 +67,7 @@ If a job is interrupted, use the same paths and rerun `bash submit_jobs.sh` with
 
 ## 4. Comparing computing time and results
 
-Here we used MATLAB R2024b on one AMD EPYC 9684X node on UCI HPC3. We allocated 64 CPUs and ran each method once in the order `matlab`, `mex1` and `mex8`. The three methods used the same 512 input blocks. There were 691,150 grid points with SST and 74 blocks without SST.
+Here we used MATLAB R2024b on UCI HPC3. We ran the whole example twice, each time on one AMD EPYC 9684X node with 64 CPUs. We ran the methods in the order `matlab`, `mex1` and `mex8`. The three methods used the same 512 input blocks. There were 691,150 grid points with SST and 74 blocks without SST. Here are the results of our first run.
 
 | Method | Elapsed (s) | Read (s) | Detect (s) | Save (s) | Allocated core hours | Max RSS per task (GiB) |
 |---|---:|---:|---:|---:|---:|---:|
@@ -81,7 +81,21 @@ With 64 tasks, mean detection time decreased from **50.23 s** for `detect` to **
 
 The common preparation job took 249 s and the one-block check including compilation took 34 s. The detection job waited 124 s for its dependencies and started in the same second that it became eligible. The three steps shared this allocation. Slurm reported 64 CPUs in every step, including the step that changed the request to eight CPUs per task. Comparing the catalogues and assembling the maps took another 63 s. We exclude these common steps from the table above.
 
-To check the number of tasks, CPU allocation and memory after a run, use the detection job ID printed by the submission script.
+### What if we run the whole example again?
+
+We prepared the SST again in an empty folder and repeated the comparison on another node of the same model. Every method processed all 512 blocks again.
+
+| Method | Elapsed (s) | Read (s) | Detect (s) | Save (s) | Allocated core hours | Max RSS per task (GiB) |
+|---|---:|---:|---:|---:|---:|---:|
+| **`detect_mex`** (1 thread) | **88.473** | 25.98 | 10.35 | 0.21 | 1.573 | 1.80 |
+| **`detect_mex`** (8 threads) | **115.010** | 84.42 | 10.29 | 1.14 | 2.045 | 1.87 |
+| **`detect`** | **121.607** | 21.46 | 49.99 | 0.17 | 2.162 | 1.94 |
+
+This time, 64 tasks with one MEX thread each finished first. For the same configuration, mean reading time per task fell from 43.54 to 25.98 s. With eight tasks it increased from 67.41 to 84.42 s. Mean detection time for both MEX configurations remained close to 10 s. It is worth trying both ways of submitting the jobs on your own cluster.
+
+Preparing the SST, checking one block and comparing the results took 233, 35 and 69 s, respectively. See the [repeat timings](results/repeat/timings.csv), [job steps](results/repeat/steps.csv), [Slurm allocations](results/repeat/slurm.csv) and block indices for [MATLAB](results/repeat/matlab_index.csv), [MEX with one thread](results/repeat/mex1_index.csv) and [MEX with eight threads](results/repeat/mex8_index.csv).
+
+Slurm may warn when the last step requests eight CPUs per task within the original 64-task allocation. On HPC3 we checked that all three steps completed with 64 CPUs each. To check the number of tasks, CPU allocation and memory after a run, use the detection job ID printed by the submission script.
 
 ```bash
 sacct -j "$job_id" --format=JobID,NTasks,AllocCPUS,ElapsedRaw,TotalCPU,MaxRSS,State
@@ -91,7 +105,7 @@ sacct -j "$job_id" --format=JobID,NTasks,AllocCPUS,ElapsedRaw,TotalCPU,MaxRSS,St
 
 Yes. Each catalogue contains **65,769,177 MHWs**. All 65,769,177 matched by grid point, onset and end. Duration, maximum intensity and category also agreed exactly. Both MEX runs returned identical values across all ten columns of all 512 blocks, including the locations of NaNs.
 
-The [comparison](compare_results.m) checks the event tables before computing the maps. These were the only differences between pure MATLAB and either MEX run, using exact numerical equality.
+The [comparison](compare_results.m) checks the event tables before computing the maps. Both runs gave the same [comparison of all ten fields](results/agreement.csv). These were the only differences between pure MATLAB and either MEX configuration, using exact numerical equality.
 
 | Property | Events with a difference | Maximum absolute difference |
 |---|---:|---:|
