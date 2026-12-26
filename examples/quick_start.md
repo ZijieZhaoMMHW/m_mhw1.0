@@ -1,7 +1,9 @@
 A quick start with **`m_mhw`**
 ==================================================================
 
-Here we use NOAA OI SST data off eastern Tasmania to detect marine heatwaves (MHWs) and marine cold spells (MCSs). Firstly, let’s start MATLAB in the folder containing [setup_mhw.m](../setup_mhw.m).
+Here we use NOAA OI SST data off eastern Tasmania to detect marine heatwaves (MHWs) and marine cold spells (MCSs). Firstly, [download the toolbox](https://github.com/ZijieZhaoMMHW/m_mhw1.0/archive/refs/heads/master.zip), unzip it and start MATLAB in the folder containing [setup_mhw.m](../setup_mhw.m).
+
+If you have an earlier copy of the toolbox, see [how to keep both versions](../README.md#using-the-earlier-version).
 
 Choosing the detection method
 -------------

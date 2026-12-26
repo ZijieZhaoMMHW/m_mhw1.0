@@ -1,5 +1,7 @@
 # m_mhw
 
+[![DOI](https://joss.theoj.org/papers/10.21105/joss.01124/status.svg)](https://doi.org/10.21105/joss.01124)
+
 > *This update to `m_mhw` was largely inspired by [heatwave3](https://github.com/robwschlegel/heatwave3) ([@robwschlegel](https://github.com/robwschlegel)) and [marine-extremes](https://github.com/Radianjayjay/marine-extremes) ([@Radianjayjay](https://github.com/Radianjayjay)). Thanks!!!*
 >
 > **What’s new in `m_mhw`?**
@@ -11,15 +13,15 @@
 
 Detect marine heatwaves (MHWs) and marine cold spells (MCSs) in daily temperature records, from one site to a spatial grid. Both versions use the same calendar, event definitions and output formats.
 
-[Quick start](examples/quick_start.md) · [Examples](#examples-and-analysis) · [Global OISST on HPC3](#global-marine-heatwave-detection-on-uci-hpc3) · [Detection options and outputs](docs/detection.md) · [Percentile options](#percentile-options) · [Performance and accuracy](#performance-and-accuracy) · [Change history](docs/Changing_History.md)
+[Download ZIP](https://github.com/ZijieZhaoMMHW/m_mhw1.0/archive/refs/heads/master.zip) · [Quick start](examples/quick_start.md) · [Examples](#examples-and-analysis) · [Global OISST on HPC3](#global-marine-heatwave-detection-on-uci-hpc3) · [Detection options and outputs](docs/detection.md) · [Percentile options](#percentile-options) · [Performance and accuracy](#performance-and-accuracy) · [Change history](docs/Changing_History.md) · [Earlier version](#using-the-earlier-version)
 
-Here we detected **70,097 MHWs** with **`detect_mex`** in **0.5515 s on one thread** and **0.2131 s on eight threads**, including the NetCDF read. With the same Type 5 percentile on the Tasmanian grid, the eight-thread MEX was **5.94×** as fast as pure MATLAB **`detect`** and **31.63×** as fast as the original [m_mhw1.0](https://github.com/ZijieZhaoMMHW/m_mhw1.0/tree/1341beb7f2a9fc1dbb9c0b2977a9c21be27ecd9c) `detect`.
+Here we detected **70,097 MHWs** with **`detect_mex`** in **0.5515 s on one thread** and **0.2131 s on eight threads**, including the NetCDF read. With the same Type 5 percentile on the Tasmanian grid, the eight-thread MEX was **5.94×** as fast as pure MATLAB **`detect`** and **31.63×** as fast as the original [m_mhw1.0 (v1.0-legacy)](https://github.com/ZijieZhaoMMHW/m_mhw1.0/tree/v1.0-legacy) `detect`.
 
 [![Median time and range of three runs on the same NetCDF file, from fastest to slowest. The current MEX and pure MATLAB functions are in bold.](figures/netcdf_performance.png)](#performance-and-accuracy)
 
 We timed all methods on the same 941 ocean cells on an Apple M4. Percentile rules, thread counts and file outputs vary. Some of Oliver’s runs overlapped other work. See the [timings and event comparisons](#performance-and-accuracy) and [independent Python and R checks](#independent-checks-on-python-and-r).
 
-[marine-extremes](https://github.com/Radianjayjay/marine-extremes) · [heatwave3](https://github.com/robwschlegel/heatwave3) · [m_mhw1.0](https://github.com/ZijieZhaoMMHW/m_mhw1.0/tree/1341beb7f2a9fc1dbb9c0b2977a9c21be27ecd9c) · [marineHeatWaves](https://github.com/ecjoliver/marineHeatWaves) · [heatwaveR](https://github.com/robwschlegel/heatwaveR)
+[marine-extremes](https://github.com/Radianjayjay/marine-extremes) · [heatwave3](https://github.com/robwschlegel/heatwave3) · [m_mhw1.0 (v1.0-legacy)](https://github.com/ZijieZhaoMMHW/m_mhw1.0/tree/v1.0-legacy) · [marineHeatWaves](https://github.com/ecjoliver/marineHeatWaves) · [heatwaveR](https://github.com/robwschlegel/heatwaveR)
 
 ## Choose a version
 
@@ -38,6 +40,12 @@ quick_start
 Run `setup_mhw` once per MATLAB session. It adds [m_mhw](m_mhw) and [examples](examples) to the MATLAB path. You can then change to your own working folder and use `detect` as before.
 
 The [sample SST](data) covers eastern Tasmania (147–155°E, 45–37°S) from 1982 to 2016. With a 1982–2005 baseline and detection over 1993–2016, `detect` and `detect_mex` both return **70,097 heatwaves** and **34,414 cold spells**.
+
+### Using the earlier version
+
+Have you already used `m_mhw` in your work? We kept the toolbox as it was before this update under [`v1.0-legacy`](https://github.com/ZijieZhaoMMHW/m_mhw1.0/tree/v1.0-legacy). You can [download that version](https://github.com/ZijieZhaoMMHW/m_mhw1.0/archive/refs/tags/v1.0-legacy.zip) to reproduce your earlier results.
+
+To update, start MATLAB in the new toolbox folder and run `setup_mhw`. If you have both versions, use `which detect -all` to check that [m_mhw/detect.m](m_mhw/detect.m) comes first. Keep the two versions in separate folders.
 
 ### Choose the detector in an example
 
@@ -129,7 +137,7 @@ Each run read the same `tasman.nc` (32 × 32 cells, 941 ocean cells, 12,784 dail
 
 We exclude `detects` and `detects_mex` from the timings since they skip the event catalogue and its statistics.
 
-We rank [all 19 configurations](testing/netcdf/README.md#observed-results) from fastest to slowest using the unrounded median. Bold names and times highlight the current m_mhw functions. The [MATLAB script](testing/netcdf/scripts/plot_performance.m) plots the median and range of the three runs on a logarithmic time axis.
+We rank [all 19 configurations](testing/netcdf/README.md#observed-results) from fastest to slowest using the unrounded median. Bold names and times highlight the current `m_mhw` functions. In the figure, `m_mhw1.0 detect` and `m_mhw1.0 detectc` refer to [the earlier version](https://github.com/ZijieZhaoMMHW/m_mhw1.0/tree/v1.0-legacy). The [MATLAB script](testing/netcdf/scripts/plot_performance.m) plots the median and range of the three runs on a logarithmic time axis.
 
 Here we use `'NumThreads',1` and `'NumThreads',8` for **`detect_mex`** and **`detectc_mex`**. We repeated the MATLAB measurements, including the original release, and kept the previous Python and R measurements on the same file.
 
@@ -150,8 +158,8 @@ Here we use `'NumThreads',1` and `'NumThreads',8` for **`detect_mex`** and **`de
 | **Pure MATLAB `detect`** | Type 5 | **1.2654** | 70,097 |
 | **Pure MATLAB `detect`** | Type 7 | **1.4468** | 70,777 |
 | [heatwave3](https://github.com/robwschlegel/heatwave3) (1 thread) | Gridded, includes NetCDF writes | 2.2811 | 70,768 |
-| Original [m_mhw1.0](https://github.com/ZijieZhaoMMHW/m_mhw1.0/tree/1341beb7f2a9fc1dbb9c0b2977a9c21be27ecd9c) `detectc` | Type 5 | 6.5398 | 70,097 |
-| Original [m_mhw1.0](https://github.com/ZijieZhaoMMHW/m_mhw1.0/tree/1341beb7f2a9fc1dbb9c0b2977a9c21be27ecd9c) `detect` | Type 5 | 6.7409 | 70,097 |
+| Original [m_mhw1.0 (v1.0-legacy)](https://github.com/ZijieZhaoMMHW/m_mhw1.0/tree/v1.0-legacy) `detectc` | Type 5 | 6.5398 | 70,097 |
+| Original [m_mhw1.0 (v1.0-legacy)](https://github.com/ZijieZhaoMMHW/m_mhw1.0/tree/v1.0-legacy) `detect` | Type 5 | 6.7409 | 70,097 |
 | Oliver's [marineHeatWaves](https://github.com/ecjoliver/marineHeatWaves) | One call per ocean cell | 128.8643¹ | 70,777 |
 | [heatwaveR](https://github.com/robwschlegel/heatwaveR) | One call per ocean cell | 131.2070 | 70,768 |
 
@@ -227,6 +235,8 @@ Use [event_line](m_mhw/event_line.m) for site plots, [composites](m_mhw/composit
 - [docs](docs) contains the detection guide and change history. The regression tests and timing comparisons are in [testing](testing).
 
 ## Citation and licence
+
+If you use `m_mhw` in your research, please cite our toolbox paper.
 
 Zhao, Z., & Marin, M. (2019). [A MATLAB toolbox to detect and analyze marine heatwaves](https://doi.org/10.21105/joss.01124). *Journal of Open Source Software*, 4(33), 1124.
 

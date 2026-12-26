@@ -14,21 +14,21 @@ We timed 33 runs of the current and original MATLAB functions, including the C++
 |---|---:|---:|---:|
 | [marine-extremes](https://github.com/Radianjayjay/marine-extremes) `standard` (8 threads) | 0.1605 | 0.1552 – 0.1690 | 70,777 |
 | [marine-extremes](https://github.com/Radianjayjay/marine-extremes) `m_mhw` (8 threads) | 0.1948 | 0.1867 – 0.2011 | 70,097 |
-| **m_mhw-dev `detectc_mex` (Type 5, 8 threads)** | **0.2084** | 0.2056 – 0.2567 | 70,097 |
-| **m_mhw-dev `detect_mex` (Type 7, 8 threads)** | **0.2131** | 0.1733 – 0.2175 | 70,777 |
-| **m_mhw-dev `detect_mex` (Type 5, 8 threads)** | **0.2131** | 0.1860 – 0.2221 | 70,097 |
+| **m_mhw `detectc_mex` (Type 5, 8 threads)** | **0.2084** | 0.2056 – 0.2567 | 70,097 |
+| **m_mhw `detect_mex` (Type 7, 8 threads)** | **0.2131** | 0.1733 – 0.2175 | 70,777 |
+| **m_mhw `detect_mex` (Type 5, 8 threads)** | **0.2131** | 0.1860 – 0.2221 | 70,097 |
 | [marine-extremes](https://github.com/Radianjayjay/marine-extremes) `standard` (1 thread) | 0.3702 | 0.3692 – 0.3714 | 70,777 |
 | [heatwave3](https://github.com/robwschlegel/heatwave3) gridded (8 threads) | 0.4367 | 0.4304 – 0.5047 | 70,768 |
 | [marine-extremes](https://github.com/Radianjayjay/marine-extremes) `m_mhw` (1 thread) | 0.4814 | 0.4259 – 0.4994 | 70,097 |
-| **m_mhw-dev `detectc_mex` (Type 5, 1 thread)** | **0.5463** | 0.5365 – 0.5507 | 70,097 |
-| **m_mhw-dev `detect_mex` (Type 5, 1 thread)** | **0.5515** | 0.5340 – 0.5591 | 70,097 |
-| **m_mhw-dev `detect_mex` (Type 7, 1 thread)** | **0.5677** | 0.5630 – 0.5700 | 70,777 |
-| **m_mhw-dev `detectc` (Type 5)** | **1.1681** | 1.0483 – 1.3019 | 70,097 |
-| **m_mhw-dev `detect` (Type 5)** | **1.2654** | 0.9175 – 1.9080 | 70,097 |
-| **m_mhw-dev `detect` (Type 7)** | **1.4468** | 1.1790 – 1.6270 | 70,777 |
+| **m_mhw `detectc_mex` (Type 5, 1 thread)** | **0.5463** | 0.5365 – 0.5507 | 70,097 |
+| **m_mhw `detect_mex` (Type 5, 1 thread)** | **0.5515** | 0.5340 – 0.5591 | 70,097 |
+| **m_mhw `detect_mex` (Type 7, 1 thread)** | **0.5677** | 0.5630 – 0.5700 | 70,777 |
+| **m_mhw `detectc` (Type 5)** | **1.1681** | 1.0483 – 1.3019 | 70,097 |
+| **m_mhw `detect` (Type 5)** | **1.2654** | 0.9175 – 1.9080 | 70,097 |
+| **m_mhw `detect` (Type 7)** | **1.4468** | 1.1790 – 1.6270 | 70,777 |
 | [heatwave3](https://github.com/robwschlegel/heatwave3) gridded (1 thread) | 2.2811 | 2.2547 – 2.2876 | 70,768 |
-| [m_mhw1.0](https://github.com/ZijieZhaoMMHW/m_mhw1.0/tree/1341beb7f2a9fc1dbb9c0b2977a9c21be27ecd9c) `detectc` (Type 5) | 6.5398 | 6.3189 – 7.1766 | 70,097 |
-| [m_mhw1.0](https://github.com/ZijieZhaoMMHW/m_mhw1.0/tree/1341beb7f2a9fc1dbb9c0b2977a9c21be27ecd9c) `detect` (Type 5) | 6.7409 | 6.4666 – 6.8227 | 70,097 |
+| [m_mhw1.0 (v1.0-legacy)](https://github.com/ZijieZhaoMMHW/m_mhw1.0/tree/v1.0-legacy) `detectc` (Type 5) | 6.5398 | 6.3189 – 7.1766 | 70,097 |
+| [m_mhw1.0 (v1.0-legacy)](https://github.com/ZijieZhaoMMHW/m_mhw1.0/tree/v1.0-legacy) `detect` (Type 5) | 6.7409 | 6.4666 – 6.8227 | 70,097 |
 | Oliver's [marineHeatWaves](https://github.com/ecjoliver/marineHeatWaves) (sequential) | 128.8643 | 87.3461 – 154.0438 | 70,777 |
 | [heatwaveR](https://github.com/robwschlegel/heatwaveR) (sequential) | 131.2070 | 124.5580 – 140.7730 | 70,768 |
 
@@ -48,7 +48,7 @@ Daily data span 1982–2016 with 12,784 days and a 32 × 32 grid of which 941 ce
 
 ## Reproduction
 
-Use separate checkout directories for the current detector and [the public reference](https://github.com/ZijieZhaoMMHW/m_mhw1.0/tree/1341beb7f2a9fc1dbb9c0b2977a9c21be27ecd9c). From the repository root, run [`setup_mhw`](../../setup_mhw.m) and [`build_mhw_mex`](../../m_mhw/build_mhw_mex.m) before measuring. This run used `build_mhw_mex('clang')` on Intel MATLAB for macOS. From the benchmark directory run the following commands using a new working directory.
+We compared the [current toolbox](../../README.md) with [`v1.0-legacy`](https://github.com/ZijieZhaoMMHW/m_mhw1.0/tree/v1.0-legacy), commit [`1341beb`](https://github.com/ZijieZhaoMMHW/m_mhw1.0/commit/1341beb7f2a9fc1dbb9c0b2977a9c21be27ecd9c). Download the [current](https://github.com/ZijieZhaoMMHW/m_mhw1.0/archive/refs/heads/master.zip) and [earlier](https://github.com/ZijieZhaoMMHW/m_mhw1.0/archive/refs/tags/v1.0-legacy.zip) versions into separate folders. From the repository root, run [`setup_mhw`](../../setup_mhw.m) and [`build_mhw_mex`](../../m_mhw/build_mhw_mex.m) before measuring. This run used `build_mhw_mex('clang')` on Intel MATLAB for macOS. From `testing/netcdf`, run the following commands using a new working directory.
 
 ```sh
 mkdir -p run
@@ -63,12 +63,12 @@ for profile in standard m_mhw hw3; do
 done
 ```
 
-After the Python and R runs, open a fresh shell and start MATLAB in `testing/netcdf`. Here we time the original release, pure MATLAB and the eight-thread MEX functions. Use absolute paths for the two repositories. `dev` refers to the directory containing `setup_mhw.m`. `bench_matlab` makes local copies of the old entry points under unique names to isolate their private helpers. The table/cell comparison happens after the timers stop. Keep validation separate from timing.
+After the Python and R runs, open a fresh shell and start MATLAB in `testing/netcdf`. Here we time the original release, pure MATLAB and the eight-thread MEX functions. Use absolute paths for the two copies of the toolbox. `dev` refers to the directory containing `setup_mhw.m`. `bench_matlab` makes local copies of the old entry points under unique names to isolate their private helpers. The table/cell comparison happens after the timers stop. Keep validation separate from timing.
 
 ```matlab
 root = pwd;
 dev = fileparts(fileparts(root));
-legacy = '/path/to/checkout-1341beb';
+legacy = '/path/to/m_mhw1.0-1.0-legacy';
 addpath(dev,fullfile(root,'scripts'));
 setup_mhw
 nc = fullfile(root,'run','tasman.nc');
@@ -83,7 +83,7 @@ To time only the MEX functions with one thread, start a separate MATLAB session 
 
 ```sh
 export OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1
-matlab -singleCompThread -batch "addpath('scripts'); bench_matlab(fullfile(pwd,'run','tasman.nc'),fullfile(pwd,'run'),fileparts(fileparts(pwd)),'/path/to/checkout-1341beb',3,1)"
+matlab -singleCompThread -batch "addpath('scripts'); bench_matlab(fullfile(pwd,'run','tasman.nc'),fullfile(pwd,'run'),fileparts(fileparts(pwd)),'/path/to/m_mhw1.0-1.0-legacy',3,1)"
 ```
 
 Run `"$PYGRID" scripts/summarize.py run reproduced` for a local copy of the results including compressed event catalogues. The repository contains the small tables, with no duplicated SST file, event archives or compiled MEX binaries.

@@ -2,6 +2,8 @@
 
 Firstly, run [setup_mhw](../setup_mhw.m) from the toolbox root. This adds the [MATLAB functions](../m_mhw) and [examples](../examples) to the path for this session.
 
+If you have used [`v1.0-legacy`](https://github.com/ZijieZhaoMMHW/m_mhw1.0/tree/v1.0-legacy) before, check `which detect -all` after running `setup_mhw`. The updated function is in [m_mhw](../m_mhw). The earlier version has `detect.m` in the toolbox root.
+
 ## Inputs and outputs
 
 ```matlab
@@ -174,4 +176,4 @@ The native interpolation, moving mean and event reductions follow the operation 
 
 [Engine tests](../testing/test_engine.m) check all three MEX functions with 1 to 8 threads, both percentile modes, alternate climatologies, short records, threshold ties, merged gaps, all-missing series, joint MHW/MCS detection, output selection and cache exchange. [Daily intensity tests](../testing/test_series.m) check the single output and the original output order. [NetCDF tests](../testing/netcdf/README.md) compare all three output formats at 1 and 8 threads with pure MATLAB.
 
-[Full-data tests](../testing/test_tasman.m) compare each implementation against the frozen table and cell functions at [1341beb](https://github.com/ZijieZhaoMMHW/m_mhw1.0/commit/1341beb7f2a9fc1dbb9c0b2977a9c21be27ecd9c). [Synthetic tests](../testing/test_detection.m) cover leap days, equality at thresholds, joined gaps, missing values, both percentile conventions, cache reuse and invalid inputs. Use the [timing example](../examples/mhw_efficiency.md) to measure performance on your system.
+[Full-data tests](../testing/test_tasman.m) compare each implementation against the frozen table and cell functions from [`v1.0-legacy`](https://github.com/ZijieZhaoMMHW/m_mhw1.0/tree/v1.0-legacy), commit [1341beb](https://github.com/ZijieZhaoMMHW/m_mhw1.0/commit/1341beb7f2a9fc1dbb9c0b2977a9c21be27ecd9c). [Synthetic tests](../testing/test_detection.m) cover leap days, equality at thresholds, joined gaps, missing values, both percentile conventions, cache reuse and invalid inputs. Use the [timing example](../examples/mhw_efficiency.md) to measure performance on your system.
