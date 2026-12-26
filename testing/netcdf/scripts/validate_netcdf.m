@@ -12,37 +12,45 @@ if ~isfolder(dest), mkdir(dest); end
 log=fopen(fullfile(dest,'full_outputs.csv'),'w');
 assert(log>=0);
 closeLog=onCleanup(@()fclose(log)); %#ok<NASGU>
-fprintf(log,'percentile,event,layout,warm_count,cold_count,events_equal,clim_equal,threshold_equal,daily_intensity_equal,daily_category_equal,cache_equal\n');
+fprintf(log,'percentile,event,layout,threads,warm_count,cold_count,events_equal,clim_equal,threshold_equal,daily_intensity_equal,daily_category_equal,cache_equal\n');
 for rule={'matlab','python'}
     for mode={'MHW','MCS','both'}
         opts={'percentile',rule{1},'Event',mode{1}};
         if strcmp(mode{1},'MCS'), opts=[opts {'Threshold',0.1}]; end
         % Compare the objects themselves, including their original row order.
         [ref{1:6}]=detect(args{:},opts{:});
-        [out{1:6}]=detect_mex(args{:},opts{:});
-        compare(log,rule{1},mode{1},'table',ref,out);
-        clear out
-        assert(isequaln(ref{1},detect_mex(args{:},opts{:},'Baseline',ref{6})));
-        % Daily series have no catalogue. Check them outside all timing loops.
-        for fn={@detects,@detects_mex}
-            series=fn{1};
-            assert(isequaln(series(args{:},opts{:}),ref{4}));
-            [out{1:6}]=series(args{:},opts{:},'BlockSize',317);
-            assert(isequaln(out{1},[]) && isequaln(out(2:6),ref(2:6)));
+        assert(isequaln(detects(args{:},opts{:}),ref{4}));
+        [daily{1:6}]=detects(args{:},opts{:},'BlockSize',317);
+        assert(isequaln(daily{1},[]) && isequaln(daily(2:6),ref(2:6)));
+        clear daily
+        for n=[1 8]
+            native=[opts {'NumThreads',n}];
+            [out{1:6}]=detect_mex(args{:},native{:});
+            compare(log,rule{1},mode{1},'table',n,ref,out);
             clear out
-            fprintf('PASS %s %s %s daily outputs and baseline.\n',rule{1},mode{1},func2str(series));
+            assert(isequaln(ref{1},detect_mex(args{:},native{:},'Baseline',ref{6})));
+            % Daily series have no catalogue. Check them outside the timers.
+            assert(isequaln(detects_mex(args{:},native{:}),ref{4}));
+            [out{1:6}]=detects_mex(args{:},native{:},'BlockSize',317);
+            assert(isequaln(out{1},[]));
+            eq=cellfun(@isequaln,ref(2:6),out(2:6));
+            assert(all(eq),'Daily outputs changed.');
+            fprintf(log,'%s,%s,series,%d,,,,%d,%d,%d,%d,%d\n',rule{1},mode{1},n,eq);
+            clear out
         end
         clear ref
         [ref{1:6}]=detectc(args{:},opts{:});
-        [out{1:6}]=detectc_mex(args{:},opts{:},'BlockSize',317);
-        compare(log,rule{1},mode{1},'cell',ref,out);
+        for n=[1 8]
+            [out{1:6}]=detectc_mex(args{:},opts{:},'NumThreads',n,'BlockSize',317);
+            compare(log,rule{1},mode{1},'cell',n,ref,out);
+            assert(isequaln(out{1},detectc(args{:},opts{:},'Baseline',out{6})));
+            clear out
+        end
         clear ref
-        assert(isequaln(out{1},detectc(args{:},opts{:},'Baseline',out{6})));
-        clear out
     end
 end
 end
-function compare(log,rule,mode,layout,ref,out)
+function compare(log,rule,mode,layout,n,ref,out)
 equal=cellfun(@isequaln,ref,out);
 warm=0; cold=0;
 switch mode
@@ -53,8 +61,8 @@ switch mode
     otherwise
         cold=count(out{1});
 end
-fprintf(log,'%s,%s,%s,%d,%d,%d,%d,%d,%d,%d,%d\n',rule,mode,layout,warm,cold,equal);
-fprintf('%s %s %s, %d warm %d cold, equal [%s]\n',rule,mode,layout,warm,cold,num2str(equal));
+fprintf(log,'%s,%s,%s,%d,%d,%d,%d,%d,%d,%d,%d,%d\n',rule,mode,layout,n,warm,cold,equal);
+fprintf('%s %s %s, %dT, %d warm %d cold, equal [%s]\n',rule,mode,layout,n,warm,cold,num2str(equal));
 assert(all(equal),'Native outputs changed.');
 end
 function n=count(e)

@@ -20,8 +20,14 @@ ip.addParameter('ClimTime',time);
 ip.addParameter('percentile','matlab');
 ip.addParameter('Baseline',[]);
 ip.addParameter('BlockSize',1024);
+if mexThreads>0, ip.addParameter('NumThreads',mexThreads); end
 ip.parse(varargin{:});
 o = ip.Results;
+if mexThreads>0
+    validateattributes(o.NumThreads,{'numeric'}, ...
+        {'scalar','real','finite','integer','>=',1,'<=',8,'nonsparse'},mfilename,'NumThreads');
+    mexThreads = double(o.NumThreads);
+end
 o.Event = validatestring(o.Event,{'MHW','MCS','both'});
 o.percentile = validatestring(o.percentile,{'matlab','python'});
 if strcmp(o.Event,'both')

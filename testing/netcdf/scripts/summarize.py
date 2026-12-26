@@ -9,11 +9,16 @@ import numpy as np
 src,dest=map(Path,sys.argv[1:3])
 dest.mkdir(exist_ok=True,parents=True)
 labels={
- 'old':'m_mhw1.0 detect', 'oldc':'m_mhw1.0 detectc',
- 'pure':'m_mhw-dev detect', 'purec':'m_mhw-dev detectc',
- 'mex8':'m_mhw-dev detect_mex', 'mex8c':'m_mhw-dev detectc_mex',
- 'mex7':'m_mhw-dev detect_mex (percentile=python)',
- 'pure7':'m_mhw-dev detect (percentile=python)',
+ 'old':'m_mhw1.0 detect (default)', 'oldc':'m_mhw1.0 detectc (default)',
+ 'old_1':'m_mhw1.0 detect 1T', 'oldc_1':'m_mhw1.0 detectc 1T',
+ 'pure':'m_mhw-dev detect (default)', 'purec':'m_mhw-dev detectc (default)',
+ 'pure_1':'m_mhw-dev detect 1T', 'purec_1':'m_mhw-dev detectc 1T',
+ 'mex8':'m_mhw-dev detect_mex 8T', 'mex8c':'m_mhw-dev detectc_mex 8T',
+ 'mex1':'m_mhw-dev detect_mex 1T', 'mex1c':'m_mhw-dev detectc_mex 1T',
+ 'mex7':'m_mhw-dev detect_mex (percentile=python) 8T',
+ 'mex7_1':'m_mhw-dev detect_mex (percentile=python) 1T',
+ 'pure7':'m_mhw-dev detect (percentile=python, default threads)',
+ 'pure7_1':'m_mhw-dev detect (percentile=python) 1T',
  'mx_standard_1':'marine-extremes standard 1T','mx_standard_8':'marine-extremes standard 8T',
  'mx_m_mhw_1':'marine-extremes m_mhw 1T','mx_m_mhw_8':'marine-extremes m_mhw 8T',
  'hw3_1':'heatwave3 1T','hw3_8':'heatwave3 8T','heatwaveR':'heatwaveR',
@@ -22,7 +27,9 @@ runs=pd.concat([pd.read_csv(p) for p in sorted(src.glob('*_times.csv'))],ignore_
 assert set(runs.method)==set(labels),set(labels).symmetric_difference(runs.method)
 assert runs.groupby('method').run.apply(lambda g:sorted(g)==[1,2,3]).all()
 assert runs.groupby('method').events.nunique().eq(1).all()
-assert runs[runs.method.isin(['old','oldc','pure','purec','mex8','mex8c'])].equal_all_10_to_old.eq(1).all()
+type5=['old','oldc','pure','purec','mex8','mex8c','old_1','oldc_1','pure_1','purec_1','mex1','mex1c']
+type7=['pure7','pure7_1','mex7','mex7_1']
+assert runs[runs.method.isin(type5)].equal_all_10_to_old.eq(1).all()
 summary=runs.groupby('method').agg(median_s=('seconds','median'),min_s=('seconds','min'),
  max_s=('seconds','max'),runs=('seconds','size'),events=('events','first'),
  median_read_s=('read_s','median'),median_clim_s=('clim_s','median'),
@@ -62,8 +69,10 @@ def catalog(m):
 events,masks={},{}
 for method in labels:
     events[method],masks[method]=catalog(method)
-for a,b in [('mx_standard_1','mx_standard_8'),('mx_m_mhw_1','mx_m_mhw_8'),('hw3_1','hw3_8'),
-            ('mex7','pure7'),('pure','old'),('purec','old'),('mex8','old'),('mex8c','old'),('oldc','old')]:
+for group in (type5,type7):
+    for m in group[1:]:
+        pd.testing.assert_frame_equal(events[m],events[group[0]],check_exact=True)
+for a,b in [('mx_standard_1','mx_standard_8'),('mx_m_mhw_1','mx_m_mhw_8'),('hw3_1','hw3_8')]:
     pd.testing.assert_frame_equal(events[a],events[b],check_exact=True)
 summary[['event_grid_days','sites_with_events']]=summary[['event_grid_days','sites_with_events']].astype(int)
 summary = summary.sort_values('median_s', kind='stable')
@@ -88,7 +97,9 @@ def compare(m,ref):
         categories_compared=int((match.category_a.notna()&match.category_b.notna()).sum()),
         categories_equal=int((match.category_a==match.category_b).sum()))
 pairs=[(m,ref) for ref in ('old','oliver') for m in labels]
-pairs.extend([('hw3_8','heatwaveR'),('mex8','mx_m_mhw_8'),('mx_standard_8','pure7'),('mx_m_mhw_8','mx_standard_8')])
+for n in ('1','8'):
+    pairs.extend([('hw3_'+n,'heatwaveR'),('mex'+n,'mx_m_mhw_'+n),
+                  ('mx_standard_'+n,'pure7'),('mx_m_mhw_'+n,'mx_standard_'+n)])
 overlap=pd.DataFrame([compare(m,ref) for m,ref in pairs])
 overlap.to_csv(dest/'event_overlap.csv',index=False,float_format='%.12g')
 print(overlap[['method','reference','exact_site_start_end','only_method','only_reference','peak_max_abs_delta_C','categories_equal']].to_string(index=False))

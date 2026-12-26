@@ -5,6 +5,8 @@ function varargout = detects_mex(varargin)
 %       cli_end,mhw_start,mhw_end,Name,Value,...)
 %
 %   Run build_mhw_mex first. Use double baseline data and probabilities.
+%   'NumThreads' sets the maximum number of C++ threads (1 to 8, default 8).
+%   For a single CPU per job use 'NumThreads',1.
 %   No Parallel Computing Toolbox is required. The C++ detector writes
 %   the daily anomalies directly, without an event table or intensity
 %   statistics. Other days and missing observations are NaN.

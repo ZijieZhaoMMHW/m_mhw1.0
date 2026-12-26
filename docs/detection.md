@@ -74,6 +74,7 @@ If you used the earlier `detects.m`, note one change to the optional fifth outpu
 | ClimTemp, ClimTime | temp, time | Optional independent baseline on the same spatial grid. |
 | percentile | matlab | Type 5. Both engines also accept python for Type 7 interpolation. This changes the quantile rule only. |
 | BlockSize | 1024 | Maximum number of sites processed at once. The MEX may use smaller tiles. |
+| NumThreads | 8 | MEX only. Maximum number of C++ threads, including the calling thread. Use an integer from 1 to 8. |
 | Baseline | empty | Pass B to reuse precomputed C and Q. |
 
 Only calendar-day centres inside the reference period contribute. Samples near the boundaries can come from adjacent dates outside the reference period if available. Missing boundary data are padded with NaN. February 29 is interpolated between February 28 and March 1 before smoothing. A missing sample breaks an exceedance run. If a gap containing NaN is subsequently joined, the historical mean, standard deviation and sum propagate that NaN. With minDuration set to 1, the historical detector skips a new isolated run beginning on the final day. Both implementations preserve this convention.
@@ -95,6 +96,28 @@ In joint mode only C is shared. Q, A and K use a fourth dimension with warm firs
 The cache checks grid dimensions, baseline dates, event mode, probabilities, window and smoothing widths, and percentile method. Confirm that the source temperatures (including the boundary samples), preprocessing and coordinate order are unchanged before reusing B. Omit ClimTemp and ClimTime when supplying B. The detection dates, minDuration, maxGap and BlockSize may change. A cache hit skips quantile computation entirely.
 
 Requesting B as output six materialises the daily arrays as well. BlockSize limits temporary work, while the input and requested full results must fit in memory. For large files, read one spatial slice at a time across the full time axis and adjust xloc and yloc by the tile offsets. Splitting by year can break events across New Year.
+
+## Running several jobs
+
+Here we split the grid into spatial blocks and use one CPU for each job. Each grid point has its complete daily temperature record. We use the same climatology and detection periods for all the jobs.
+
+```matlab
+[sst,t,dates] = mhw_sample();
+temp = sst(:,1:4,:);   % Here we use the first four rows of latitude
+mhw_ts = detects_mex(temp,t,dates{:},'NumThreads',1);
+```
+
+For large NetCDF files we could read just the grid points assigned to each job and save the results in separate files. On a cluster, compile the MEX once for the target platform before submitting the jobs. Start MATLAB with `-singleCompThread` for a one-CPU job and pass `'NumThreads',1` to each MEX call. The MATLAB setting controls MATLAB computations. The MEX uses its own C++ threads and does not read the PBS or Slurm allocation.
+
+The maximum number of workers is the smallest of `NumThreads`, `BlockSize` and the number of grid points. With one thread the caller does all the work. There is no need to reduce `BlockSize` or recompile when changing the thread count. Here we reuse the same baseline with different thread counts on a machine with eight CPUs available.
+
+```matlab
+[MHW,~,~,~,~,B] = detect_mex(temp,t,dates{:},'NumThreads',1);
+MHW8 = detect_mex(temp,t,dates{:},'Baseline',B,'NumThreads',8);
+assert(isequaln(MHW,MHW8))
+```
+
+`detectc_mex` accepts the same option for cell output. Omit `NumThreads` when calling the pure MATLAB functions.
 
 ## Build and validate
 
@@ -127,6 +150,6 @@ Use double baseline observations and probabilities for MEX. Use pure MATLAB for 
 
 The native interpolation, moving mean and event reductions follow the operation order tested against MATLAB R2020a Update 8. Floating-point reductions may differ across MATLAB versions and compiler settings. Run `test_mhw(true)` after building for another platform. Avoid unsafe floating-point optimizations such as fast-math, which can change NaN handling and threshold ties.
 
-[Engine tests](../testing/test_engine.m) check both percentile modes, alternate climatologies, short records, threshold ties, merged gaps, all-missing series, joint MHW/MCS detection, output selection and cache exchange. [Daily intensity tests](../testing/test_series.m) check the single output and the original output order. [NetCDF tests](../testing/netcdf/README.md) check all three output formats on the same observations.
+[Engine tests](../testing/test_engine.m) check all three MEX functions with 1 to 8 threads, both percentile modes, alternate climatologies, short records, threshold ties, merged gaps, all-missing series, joint MHW/MCS detection, output selection and cache exchange. [Daily intensity tests](../testing/test_series.m) check the single output and the original output order. [NetCDF tests](../testing/netcdf/README.md) compare all three output formats at 1 and 8 threads with pure MATLAB.
 
 [Full-data tests](../testing/test_tasman.m) compare each implementation against the frozen table and cell functions at [1341beb](https://github.com/ZijieZhaoMMHW/m_mhw1.0/commit/1341beb7f2a9fc1dbb9c0b2977a9c21be27ecd9c). [Synthetic tests](../testing/test_detection.m) cover leap days, equality at thresholds, joined gaps, missing values, both percentile conventions, cache reuse and invalid inputs. Use the [timing example](../examples/mhw_efficiency.md) to measure performance on your system.

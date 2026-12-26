@@ -2,7 +2,7 @@
 
 Start MATLAB in the folder containing [setup_mhw.m](../setup_mhw.m) and run the example section by section. The script reads the annual SST files from the toolbox’s data folder.
 
-Here we use pure MATLAB in [annual_attribution.m](annual_attribution.m). If you would like to use C++ MEX, run [build_mhw_mex](../README.md#build-and-verify-the-mex-version) once, comment out the `@detect` line and uncomment the `@detect_mex` line. The following steps are the same.
+Here we use pure MATLAB in [annual_attribution.m](annual_attribution.m). If you would like to use C++ MEX, run [build_mhw_mex](../README.md#build-and-verify-the-mex-version) once, comment out the `@detect` line and uncomment the `@detect_mex` line. The default is eight threads. For [one CPU per job](../docs/detection.md#running-several-jobs), add `'NumThreads',1` at the end of the input arguments when calling the MEX function.
 
 ```matlab
 setup_mhw

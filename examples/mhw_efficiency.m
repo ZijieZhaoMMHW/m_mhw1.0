@@ -2,7 +2,7 @@ function times = mhw_efficiency(includeMex,repeats)
 %MHW_EFFICIENCY Compare table and cell outputs using the Tasman SST example.
 % mhw_efficiency() times detect and detectc in pure MATLAB.
 % Run build_mhw_mex once, then use mhw_efficiency(true) to include
-% detect_mex and detectc_mex in the same comparison.
+% detect_mex and detectc_mex with both eight and one thread.
 % The optional second argument sets the number of timed runs (default 5).
 if nargin<1, includeMex=false; end
 if nargin<2, repeats=5; end
@@ -10,14 +10,20 @@ validateattributes(repeats,{'numeric'},{'scalar','positive','integer'});
 [sst,t,dates] = mhw_sample();
 args = [{sst,t} dates];
 methods = {@detect,@detectc};
-if includeMex, methods = [methods {@detect_mex,@detectc_mex}]; end
+options = {{},{}};
+if includeMex
+    methods = [methods {@detect_mex,@detectc_mex,@detect_mex,@detectc_mex}];
+    options = [options {{'NumThreads',8},{'NumThreads',8},{'NumThreads',1},{'NumThreads',1}}];
+end
 n = numel(methods);
 names = cellfun(@func2str,methods,'UniformOutput',false);
+% Keep the original column names for the default eight-thread calls.
+if includeMex, names(5:6)={'detect_mex_1','detectc_mex_1'}; end
 % Full warm-up and validation using the selected MATLAB installation.
 [ref{1:5}] = detect(args{:});
 for i=2:n
     f = methods{i};
-    [out{1:5}] = f(args{:});
+    [out{1:5}] = f(args{:},options{i}{:});
     if iscell(out{1})
         g = out{1}.';
         assert(isequaln(vertcat(g{:}),table2array(ref{1})));
@@ -34,12 +40,13 @@ for r=1:repeats
     for i=mod((0:n-1)+r-1,n)+1
         f=methods{i};
         timer=tic;
-        [out{1:5}] = f(args{:});
+        [out{1:5}] = f(args{:},options{i}{:});
         seconds(r,i)=toc(timer);
         clear out
     end
 end
 times=array2table(seconds,'VariableNames',names);
 disp('Median seconds for five outputs')
+if includeMex, disp('MEX uses 8 threads by default. Columns ending in _1 use one thread.'); end
 disp(array2table(median(seconds,1),'VariableNames',names));
 end

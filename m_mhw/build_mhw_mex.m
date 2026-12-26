@@ -1,5 +1,5 @@
 function build_mhw_mex(compiler)
-%BUILD_MHW_MEX Compile the optional eight-thread C++ detector on this platform.
+%BUILD_MHW_MEX Compile the C++ detector for one to eight threads on this platform.
 % build_mhw_mex uses MATLAB's configured C++ compiler (mex -setup C++).
 % build_mhw_mex('clang') uses Apple Command Line Tools on Intel MATLAB
 % for macOS. This also covers R2020a running under Rosetta.

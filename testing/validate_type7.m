@@ -15,24 +15,27 @@ if ~isfolder(dest), mkdir(dest); end
 fid = fopen(fullfile(dest,'type7_legacy.csv'),'w');
 assert(fid>=0);
 closer = onCleanup(@()fclose(fid)); %#ok<NASGU>
-fprintf(fid,['function,event,probability,count,events_equal,clim_equal,' ...
+fprintf(fid,['function,event,threads,probability,count,events_equal,clim_equal,' ...
     'threshold_equal,daily_intensity_equal,daily_category_equal\n']);
 for k=1:2
     for j=1:2
         opts = {'Event',events{j},'Threshold',p(j)};
-        [out{1:5}] = current{k}(args{:},opts{:});
         [old{1:5}] = ref{k}(args{:},opts{:});
-        eq = cellfun(@isequaln,old,out);
         if k==1
-            n = height(out{1});
+            n = height(old{1});
         else
-            n = sum(cellfun(@(u)size(u,1),out{1}(:)));
+            n = sum(cellfun(@(u)size(u,1),old{1}(:)));
         end
         name = func2str(current{k});
-        fprintf('%s %s events %d equal %s\n',name,events{j},n,mat2str(eq));
-        fprintf(fid,'%s,%s,%.2f,%d,%d,%d,%d,%d,%d\n',name,events{j},p(j),n,eq);
-        assert(all(eq),'Output differs from m_mhw1.0 for %s %s',name,events{j});
-        clear old out
+        for threads=[1 8]
+            [out{1:5}] = current{k}(args{:},opts{:},'NumThreads',threads);
+            eq = cellfun(@isequaln,old,out);
+            fprintf('%s %s %dT events %d equal %s\n',name,events{j},threads,n,mat2str(eq));
+            fprintf(fid,'%s,%s,%d,%.2f,%d,%d,%d,%d,%d,%d\n',name,events{j},threads,p(j),n,eq);
+            assert(all(eq),'Output differs from m_mhw1.0 for %s %s',name,events{j});
+            clear out
+        end
+        clear old
     end
 end
 end

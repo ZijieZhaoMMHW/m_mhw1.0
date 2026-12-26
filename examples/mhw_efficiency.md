@@ -1,4 +1,4 @@
-# Compare pure MATLAB with eight-thread C++ MEX
+# Compare pure MATLAB with C++ MEX using one and eight threads
 
 Firstly, run [setup_mhw](../setup_mhw.m) from the toolbox root. The [benchmark](mhw_efficiency.m) loads daily SST off eastern Tasmania from 1982 through 2016. It uses the 1982–2005 climatology and detects events in 1993–2016. No mapping package is needed.
 
@@ -10,10 +10,12 @@ timings = mhw_efficiency();       % Pure MATLAB, detect and detectc
 To include `detect_mex` and `detectc_mex`, [compile once](../README.md#build-and-verify-the-mex-version) and run the comparison. Set the optional second argument to change the number of repeats.
 
 ```matlab
-timings = mhw_efficiency(true);   % Four catalogue functions, five timed runs each
+timings = mhw_efficiency(true);   % Six configurations, five timed runs each
 ```
 
-Each function receives identical inputs and returns all five scientific outputs. The first call per function warms up MATLAB and checks the result. The benchmark rotates function order and reports medians over five measured runs. Data loading and validation are outside the timer. Report the MATLAB version and platform with timings.
+The columns `detect_mex` and `detectc_mex` use eight threads. The two additional columns `detect_mex_1` and `detectc_mex_1` use one thread. This example runs both settings in the same MATLAB session, so please allow eight CPUs for the full comparison.
+
+Each function receives the same SST and returns all five scientific outputs. The first call per configuration warms up MATLAB and checks the result. The benchmark rotates function order and reports medians over five measured runs. Data loading and validation are outside the timer. Report the MATLAB version and platform with timings.
 
 The [daily intensity functions](../docs/detection.md#daily-intensity-without-an-event-table) skip the event catalogue and its statistics, so we exclude them from both timing comparisons.
 
@@ -36,9 +38,12 @@ With MEX available, compare both layouts with their pure MATLAB equivalents. The
 E_mex = detect_mex(sst,t,dates{:});
 G_mex = detectc_mex(sst,t,dates{:});
 assert(isequaln(E_mex,E) && isequaln(G_mex,G))
+E1 = detect_mex(sst,t,dates{:},'NumThreads',1);
+G1 = detectc_mex(sst,t,dates{:},'NumThreads',1);
+assert(isequaln(E1,E) && isequaln(G1,G))
 ```
 
-Timing depends on the grid, event count and output size.
+Timing depends on the grid, event count and output size. For a [single CPU per job](../docs/detection.md#running-several-jobs), start MATLAB with `-singleCompThread` and use `'NumThreads',1` in each MEX call.
 
 ## Compare warm and cold events
 

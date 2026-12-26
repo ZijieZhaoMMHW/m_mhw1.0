@@ -1,8 +1,10 @@
 function varargout = detect_mex(varargin)
-%DETECT_MEX Detect marine heatwaves or cold spells with the eight-thread C++ engine.
+%DETECT_MEX Detect marine heatwaves or cold spells with C++ MEX.
 %   [E,C,Q,A,K,B] = detect_mex(X,T,C0,C1,D0,D1,Name,Value,...)
 %   E is a table. Rows are ordered by x, y and onset.
 %   Run build_mhw_mex first. Use double baseline data and probabilities.
+%   'NumThreads' sets the maximum number of C++ threads (1 to 8, default 8).
+%   For a single CPU per job use 'NumThreads',1.
 %   Both 'matlab' and 'python' percentile rules are available.
 %   No Parallel Computing Toolbox is required.
 %   X is [nx ny nt] daily temperature. T is a contiguous datenum vector.

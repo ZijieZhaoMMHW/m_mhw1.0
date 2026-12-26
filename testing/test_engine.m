@@ -9,10 +9,35 @@ x(3,4,:)=NaN;
 x(1,2,1:7)=25;
 x(2,2,end-7:end)=2;
 a={x,t,t(1),t(end),t(31),t(end)};
+% Thread count only changes how sites are distributed among workers.
+for fn={@detect_mex,@detectc_mex,@detects_mex}
+    f=fn{1};
+    for bad={0,-1,1.5,9,Inf,NaN,[],[1 8],'4',1+1i,sparse(1)}
+        try
+            f(a{:},'NumThreads',bad{1});
+        catch err
+            assert(contains(err.message,'NumThreads'),'Unexpected error: %s',err.message);
+            continue
+        end
+        error('%s accepted an invalid NumThreads value.',func2str(f));
+    end
+end
 for method={'matlab','python'}
     opt={'Event','both','Threshold',[0.87 0.13],'percentile',method{1}, ...
         'minDuration',2,'maxGap',3,'BlockSize',11};
     compare([a opt]);
+    for fn={@detect_mex,@detectc_mex,@detects_mex}
+        f=fn{1};
+        [default{1:6}]=f(a{:},opt{:});
+        for n=1:8
+            [actual{1:6}]=f(a{:},opt{:},'NumThreads',n);
+            assert(isequaln(default,actual),'%s changed at %d threads.',func2str(f),n);
+        end
+        % Reuse the same curves with one thread.
+        assert(isequaln(f(a{:},opt{:}), ...
+            f(a{:},opt{:},'Baseline',default{6},'NumThreads',uint8(1))));
+    end
+    fprintf('PASS all three MEX functions, %s percentile, default and 1 to 8 threads\n',method{1});
     [E,C,Q,A,K,B]=detect(a{:},opt{:});
     [U,D,P,V,L,F]=detect_mex(a{:},opt{:},'Baseline',B);
     assert(isequaln({E,C,Q,A,K,B},{U,D,P,V,L,F}));

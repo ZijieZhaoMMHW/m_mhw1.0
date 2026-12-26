@@ -6,7 +6,7 @@ In this template, we provide an example about performing EOF analysis on MHW cum
 Choosing the detection method
 -------------
 
-Firstly, let’s start MATLAB in the folder containing [setup_mhw.m](../setup_mhw.m). Here we only need [the daily intensity `mhw_ts`](../docs/detection.md#daily-intensity-without-an-event-table). We use pure MATLAB in [mhweof_int.m](mhweof_int.m). If you would like to use C++ MEX, run [build_mhw_mex](../README.md#build-and-verify-the-mex-version) once, comment out the `@detects` line and uncomment the `@detects_mex` line. The following steps are the same.
+Firstly, let’s start MATLAB in the folder containing [setup_mhw.m](../setup_mhw.m). Here we only need [the daily intensity `mhw_ts`](../docs/detection.md#daily-intensity-without-an-event-table). We use pure MATLAB in [mhweof_int.m](mhweof_int.m). If you would like to use C++ MEX, run [build_mhw_mex](../README.md#build-and-verify-the-mex-version) once, comment out the `@detects` line and uncomment the `@detects_mex` line. The default is eight threads. For [one CPU per job](../docs/detection.md#running-several-jobs), add `'NumThreads',1` at the end of the input arguments when calling the MEX function.
 
 ```matlab
 setup_mhw
