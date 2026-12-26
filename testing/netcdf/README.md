@@ -29,7 +29,7 @@ Some Oliver runs overlapped development builds and validation. The same script t
 
 The complete table covers [16 configurations](results/summary.csv) and [48 trials](results/runs.csv). See the [same-cell event comparison](results/event_overlap.csv) and [all six MATLAB outputs](results/full_outputs.csv). For each of 12 combinations of mode, output layout and percentile, pure MATLAB and full MEX agreed exactly across all outputs on this system. Default settings recovered all 70,097 warm events and 34,414 cold events in the example. With Type 7, all 70,777 warm events agreed with Oliver's module in cell, start, end and category. Computed peak intensities differed by at most 2 × 10⁻¹⁴ °C.
 
-To plot the selected configurations shown in the [toolbox README](../../README.md), run [plot_performance.m](scripts/plot_performance.m) in MATLAB. It reads [summary.csv](results/summary.csv) and saves the [figure](../../store_figure/netcdf_performance.png).
+To plot the selected configurations shown in the [toolbox README](../../README.md), run [plot_performance.m](scripts/plot_performance.m) in MATLAB. It reads [summary.csv](results/summary.csv) and saves the [figure](../../figures/netcdf_performance.png).
 
 ## Input
 
@@ -39,7 +39,7 @@ Daily data span 1982–2016 with 12,784 days and a 32 × 32 grid of which 941 ce
 
 ## Reproduction
 
-Use separate checkout directories for the current detector and [the public reference](https://github.com/ZijieZhaoMMHW/m_mhw1.0/tree/1341beb7f2a9fc1dbb9c0b2977a9c21be27ecd9c). In the current detector directory, run `build_mhw_mex` once before measuring. This run used `build_mhw_mex('clang')` on Intel MATLAB for macOS. From the benchmark directory run the following commands using a new working directory.
+Use separate checkout directories for the current detector and [the public reference](https://github.com/ZijieZhaoMMHW/m_mhw1.0/tree/1341beb7f2a9fc1dbb9c0b2977a9c21be27ecd9c). From the repository root, run [`setup_mhw`](../../setup_mhw.m) and [`build_mhw_mex`](../../m_mhw/build_mhw_mex.m) before measuring. This run used `build_mhw_mex('clang')` on Intel MATLAB for macOS. From the benchmark directory run the following commands using a new working directory.
 
 ```sh
 mkdir -p run
@@ -54,17 +54,18 @@ for profile in standard m_mhw hw3; do
 done
 ```
 
-Use absolute paths in MATLAB. `bench_matlab` makes local copies of the old entry points under unique names to isolate their private helpers. The table/cell comparison happens after the timers stop. Keep validation separate from timing.
+Start the following MATLAB section in `testing/netcdf`. Use absolute paths for the two repositories. `dev` refers to the directory containing `setup_mhw.m`. `bench_matlab` makes local copies of the old entry points under unique names to isolate their private helpers. The table/cell comparison happens after the timers stop. Keep validation separate from timing.
 
 ```matlab
 root = pwd;
 dev = fileparts(fileparts(root));
 legacy = '/path/to/checkout-1341beb';
 addpath(dev,fullfile(root,'scripts'));
+setup_mhw
 nc = fullfile(root,'run','tasman.nc');
 bench_matlab(nc,fullfile(root,'run'),dev,legacy,3);
 validate_netcdf(nc,fullfile(root,'reproduced'),dev);
-addpath(fullfile(dev,'testing'));
+addpath(fullfile(dev,'testing'),'-end');
 validate_type7(nc,fullfile(root,'reproduced'));
 test_mhw(true);
 ```

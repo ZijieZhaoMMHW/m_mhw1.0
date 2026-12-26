@@ -14,11 +14,12 @@ for name={'detect','detectc'}
     f=fopen(fullfile(shadow,['legacy_' key '.m']),'w');
     assert(f>=0); fprintf(f,'%s',src); fclose(f);
 end
-addpath(shadow,dev,'-begin');
-assert(strcmp(which('detect'),fullfile(dev,'detect.m')));
-assert(strcmp(which('detectc'),fullfile(dev,'detectc.m')));
-assert(strcmp(which('detect_mex'),fullfile(dev,'detect_mex.m')));
-assert(strcmp(which('detectc_mex'),fullfile(dev,'detectc_mex.m')));
+core=fullfile(dev,'m_mhw');
+addpath(shadow,core,'-begin');
+assert(strcmp(which('detect'),fullfile(core,'detect.m')));
+assert(strcmp(which('detectc'),fullfile(core,'detectc.m')));
+assert(strcmp(which('detect_mex'),fullfile(core,'detect_mex.m')));
+assert(strcmp(which('detectc_mex'),fullfile(core,'detectc_mex.m')));
 fprintf('MATLAB %s %s. Default computational threads: %d\n',version,computer,maxNumCompThreads);
 dates={datenum(1982,1,1),datenum(2005,12,31),datenum(1993,1,1),datenum(2016,12,31)};
 ids={'old','oldc','pure','purec','mex8','mex8c','pure7','mex7'};

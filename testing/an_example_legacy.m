@@ -1,13 +1,15 @@
 %% An example about how to apply m_mhw to real-world data
 % Here we provide an example about how to apply m_mhw to real-world data.
 
+% Firstly, run setup_mhw from the toolbox root.
+
 %% 1. Loading data
 
 % Load NOAA OI SST V2 data
 sst_full=NaN(32,32,datenum(2016,12,31)-datenum(1982,1,1)+1);
 for i=1982:2016;
     file_here=['sst_' num2str(i)];
-    load(file_here);
+    load(fullfile(fileparts(which('mhw_sample')),'..','data',file_here));
     eval(['data_here=sst_' num2str(i) ';'])
     sst_full(:,:,(datenum(i,1,1):datenum(i,12,31))-datenum(1982,1,1)+1)=data_here;
 end
@@ -15,7 +17,7 @@ end
 % This data includes SST in [147-155E, 45-37S] in resolution of 0.25 from
 % 1982 to 2016.
 
-load('lon_and_lat');
+load(fullfile(fileparts(which('mhw_sample')),'..','data','lon_and_lat.mat'));
 size(sst_full); %size of data
 datenum(2016,12,31)-datenum(1982,1,1)+1 % The temporal length is 35 years.
 
@@ -25,10 +27,10 @@ datenum(2016,12,31)-datenum(1982,1,1)+1 % The temporal length is 35 years.
 % traditional definition of MHWs (Hobday et al. 2016). We detected MHWs
 % during 1993 to 2016 for climatologies and thresholds in 1982 to 2005.
 tic
-[MHW,mclim,m90,mhw_ts]=detect(sst_full,datenum(1982,1,1):datenum(2016,12,31),datenum(1982,1,1),datenum(2005,12,31),datenum(1993,1,1),datenum(2016,12,31));; %take about 30 seconds.
+[MHW,mclim,m90,mhw_ts]=detect(sst_full,datenum(1982,1,1):datenum(2016,12,31),datenum(1982,1,1),datenum(2005,12,31),datenum(1993,1,1),datenum(2016,12,31));
 toc
 
-% Additionally, we also detect MCSs during 1982 to 2005 based on the same
+% Additionally, we also detect MCSs during 1993 to 2016 based on the same
 % climatologies. 
 
 [MCS,~,m10,mcs_ts]=detect(sst_full,datenum(1982,1,1):datenum(2016,12,31),datenum(1982,1,1),datenum(2005,12,31),datenum(1993,1,1),datenum(2016,12,31),'Event','MCS','Threshold',0.1);
@@ -42,9 +44,9 @@ MCS(1:5,:);
 % constructed in numeric format. We could change it to date format by
 % following steps.
 
-datevec(num2str(MHW{1:5,:}),'yyyymmdd') % vector
-datestr(datevec(num2str(MHW{1:5,:}),'yyyymmdd')) % string
-datenum(num2str(MHW{1:5,:}),'yyyymmdd') % number
+datevec(num2str(MHW.mhw_onset(1:5)),'yyyymmdd') % vector
+datestr(datevec(num2str(MHW.mhw_onset(1:5)),'yyyymmdd')) % string
+datenum(num2str(MHW.mhw_onset(1:5)),'yyyymmdd') % number
 
 %% 3. Visualizing MHW/MCS time series
 
@@ -64,10 +66,10 @@ event_line(sst_full,MCS,mclim,m10,[1 2],1982,[1994 1 1],[1994 12 31],'Event','MC
 % frequency, i.e. how many MHW events would be detected per year and how it
 % changes with time.
 
-[mean_freq,annual_freq,trend_freq,p_freq]=mean_and_trend_new(MHW,mhw_ts,1982,'Metric','Frequency');
+[mean_freq,annual_freq,trend_freq,p_freq]=mean_and_trend(MHW,mhw_ts,1993,'Metric','Frequency');
 
 % These four outputs separately represent the total mean, annual mean,
-% annual trend and associated p value of frequency.
+% annual trend and a flag based on the confidence interval of the trend.
 
 % This function could detect mean states and trends for six different
 % variables (Frequency, mean intensity, max intensity, duration and total
@@ -76,7 +78,7 @@ event_line(sst_full,MCS,mclim,m10,[1 2],1982,[1994 1 1],[1994 12 31],'Event','MC
 metric_used={'Frequency','MeanInt','MaxInt','CumInt','Duration','Days'};
 
 for i=1:6;
-    eval(['[mean_' metric_used{i} ',annual_' metric_used{i} ',trend_' metric_used{i} ',p_' metric_used{i} ']=mean_and_trend(MHW,mhw_ts,1982,' '''' 'Metric' '''' ',' 'metric_used{i}' ');'])
+    eval(['[mean_' metric_used{i} ',annual_' metric_used{i} ',trend_' metric_used{i} ',p_' metric_used{i} ']=mean_and_trend(MHW,mhw_ts,1993,' '''' 'Metric' '''' ',' 'metric_used{i}' ');'])
 end
 
 % plot mean and trend
@@ -85,6 +87,8 @@ end
 % eastern Tasmania exhibits significant positive trends of MHW metrics. 
 
 figure('pos',[10 10 1500 1500]);
+m_proj('miller','lon',[min(lon_used(:)) max(lon_used(:))],...
+    'lat',[min(lat_used(:)) max(lat_used(:))]);
 
 for i=1:6;
     subplot(2,6,i);
@@ -250,7 +254,7 @@ m_d_unique=unique(time_used(:,2:3),'rows');
 
 ssta_full=NaN(size(sst_full));
 
-for i=1:size(m_d_unique);
+for i=1:size(m_d_unique,1);
     date_here=m_d_unique(i,:);
     index_here=find(time_used(:,2)==date_here(1) & time_used(:,3)==date_here(2));
     ssta_full(:,:,index_here)=sst_full(:,:,index_here)-nanmean(sst_full(:,:,index_here),3);
@@ -297,7 +301,11 @@ for i=1:9;
     else;
         m_grid('linestyle','none');
     end
-    m_gshhs_h('patch',[0 0 0]);
+    if isfile(fullfile(fileparts(which('m_gshhs_h')),'private','gshhs_h.b'))
+        m_gshhs_h('patch',[0 0 0]);
+    else
+        m_coast('patch',[0 0 0]);
+    end
     colormap(color_used);
     caxis([0 2]);
     

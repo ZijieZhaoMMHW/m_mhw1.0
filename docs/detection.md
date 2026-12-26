@@ -1,12 +1,14 @@
 # Detection guide
 
+Firstly, run [setup_mhw](../setup_mhw.m) from the toolbox root. This adds the [MATLAB functions](../m_mhw) and [examples](../examples) to the path for this session.
+
 ## Inputs and outputs
 
 ```matlab
 [E,C,Q,A,K,B] = detect(temp,time,cli_start,cli_end,mhw_start,mhw_end);
 ```
 
-Replace `detect` with `detect_mex`, `detectc` or `detectc_mex` to change the implementation or output format. The four functions share the [MATLAB interface](../private/mhw_detect_core.m). The compiled functions run an independent [native detector](../src/mhw_engine_mex.cpp).
+Replace `detect` with `detect_mex`, `detectc` or `detectc_mex` to change the implementation or output format. The four functions share the [MATLAB interface](../m_mhw/private/mhw_detect_core.m). The compiled functions run an independent [native detector](../m_mhw/src/mhw_engine_mex.cpp).
 
 - `temp` has dimensions x × y × day. For a single site use `reshape(sst,1,1,[])`. Use NaN for missing values.
 - `time` is a contiguous sequence of daily MATLAB serial dates. Each date has one temperature slice. Keep a NaN slice for a missing day.
@@ -71,21 +73,30 @@ Only the requested leading outputs are allocated. Requesting B as output six mat
 
 ## Build and validate
 
-Use the repository root as the current directory. Run `which detect -all` to identify other toolbox copies on the path. Use `test_mhw()` for the pure MATLAB path, including the original reference functions in the testing folder.
+From the repository root, use `which detect -all` to identify other toolbox copies on the path. The first result should be [m_mhw/detect.m](../m_mhw/detect.m). Here we also add the [testing folder](../testing) to compare with the original reference functions.
+
+```matlab
+setup_mhw
+which detect -all
+addpath('testing','-end')
+test_mhw()
+```
 
 For the MEX version, configure a MATLAB C++ compiler with C++11 support. The default build uses the R2018a API.
 
 ```matlab
+setup_mhw
 mex -setup C++
 build_mhw_mex
+addpath('testing','-end')
 test_mhw(true)
 ```
 
-On Intel MATLAB for macOS, including R2020a under Rosetta, Apple Command Line Tools can compile directly with `build_mhw_mex('clang')`. Rebuild on each target platform. The generated `mhw_engine_mex` binary lives in `private/` and is excluded from version control. Rebuild it whenever the C++ source changes.
+On Intel MATLAB for macOS, including R2020a under Rosetta, Apple Command Line Tools can compile directly with `build_mhw_mex('clang')`. Rebuild on each target platform. The generated `mhw_engine_mex` binary lives in [m_mhw/private](../m_mhw/private) and is excluded from version control. Rebuild it whenever the C++ source changes.
 
 ### Native execution
 
-The [C++ detector](../src/mhw_engine_mex.cpp) builds the baseline windows once. Up to eight workers, including the calling thread, gather neighboring spatial cells into contiguous time series. A worker owns the whole series for each assigned cell. It selects percentile ranks, interpolates February 29, applies a circular moving mean, joins qualifying runs, and computes the event statistics and requested grids. The caller assembles events in stable x, y, onset order. Only the caller uses the MATLAB API. Temporary time-series buffers span at most eight cells per worker, subject to BlockSize. Inputs, final outputs and event records still need to fit in RAM.
+The [C++ detector](../m_mhw/src/mhw_engine_mex.cpp) builds the baseline windows once. Up to eight workers, including the calling thread, gather neighboring spatial cells into contiguous time series. A worker owns the whole series for each assigned cell. It selects percentile ranks, interpolates February 29, applies a circular moving mean, joins qualifying runs, and computes the event statistics and requested grids. The caller assembles events in stable x, y, onset order. Only the caller uses the MATLAB API. Temporary time-series buffers span at most eight cells per worker, subject to BlockSize. Inputs, final outputs and event records still need to fit in RAM.
 
 Use double baseline observations and probabilities for MEX. Use pure MATLAB for single-precision baselines. Both engines accept `'percentile','python'` for Type 7 interpolation. This setting retains the inclusive threshold comparison and the toolbox calendar rules. It does not request all conventions of another package. A cache constructed by either engine can be passed to the other with the same settings.
 

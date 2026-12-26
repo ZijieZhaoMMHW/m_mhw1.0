@@ -1,5 +1,5 @@
 %% Why can MHWs last longer with little change in mean peak intensity?
-% Add the m_mhw root folder to the MATLAB path first. Here we use
+% Run setup_mhw from the toolbox root first. Here we use
 % mhw_warming directly, so there is no need to choose a detector.
 % This example uses idealised daily SST anomalies, not observed SST.
 

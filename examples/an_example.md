@@ -6,10 +6,10 @@ We provide an example about applying **`m_mhw`** to real-world data. In this exa
 Choosing the detection method
 -------------
 
-Firstly, let’s start MATLAB in the toolbox root. Here we use pure MATLAB in [an_example.m](an_example.m). If you would like to use C++ MEX, run [build_mhw_mex](../README.md#build-and-verify-the-mex-version) once, comment out the `@detect` line and uncomment the `@detect_mex` line. The following steps are the same.
+Firstly, let’s start MATLAB in the folder containing [setup_mhw.m](../setup_mhw.m). Here we use pure MATLAB in [an_example.m](an_example.m). If you would like to use C++ MEX, run [build_mhw_mex](../README.md#build-and-verify-the-mex-version) once, comment out the `@detect` line and uncomment the `@detect_mex` line. The following steps are the same.
 
 ```matlab
-addpath(pwd,fullfile(pwd,'examples'))
+setup_mhw
 detector = @detect;       % Pure MATLAB
 % detector = @detect_mex; % C++ MEX, up to eight threads
 ```
@@ -27,7 +27,7 @@ The `sst_full` contains SST in [147-155E, 45-37S] in resolution of 0.25 from 198
 
 ```matlab
 size(sst_full); %size of data
-load(fullfile(fileparts(which('mhw_sample')),'data','lon_and_lat.mat'));
+load(fullfile(fileparts(which('mhw_sample')),'..','data','lon_and_lat.mat'));
 datenum(2016,12,31)-datenum(1982,1,1)+1 % The temporal length is 35 years.
 ```
 
@@ -88,7 +88,7 @@ s.Units='normalized';
 s.Position(1:2)=[.5175-s.Position(3)/2 .023];
 ```
 
-![MHWs at grid (1,2) off eastern Tasmania, September 2015 to April 2016](../store_figure/event_mhw.png)
+![MHWs at grid (1,2) off eastern Tasmania, September 2015 to April 2016](../figures/event_mhw.png)
 
 From this plot, we could see that oceanic region off eastern Tasmania in austral summer during 2015/2016 is dominated by intense MHWs, which has been already well discussed in Oliver et al. (2017).
 
@@ -110,7 +110,7 @@ s.Units='normalized';
 s.Position(1:2)=[.5175-s.Position(3)/2 .023];
 ```
 
-![MCSs at grid (1,2) off eastern Tasmania in 1994](../store_figure/event_mcs.png)
+![MCSs at grid (1,2) off eastern Tasmania in 1994](../figures/event_mcs.png)
 
 We could see that this year is dominated by four different MCS events, majorly in Jul to Sep.
 
@@ -179,7 +179,7 @@ for i=1:6;
 end
 ```
 
-![Mean states and annual trends of six MHW metrics off eastern Tasmania](../store_figure/mean_and_trend.png)
+![Mean states and annual trends of six MHW metrics off eastern Tasmania](../figures/mean_and_trend.png)
 
 We could see that MHW frequency and MHW days increase over most of the oceanic region off eastern Tasmania.
 
@@ -246,7 +246,7 @@ title('(b) First difference of correlation','fontsize',24,'fontweight','bold');
 set(gca,'xtick',[3 5 9 12 16 20],'fontsize',19,'fontweight','bold','linewidth',3,'box','on','tickdir','in');
 ```
 
-![Correlation and its first difference for 2 to 20 groups](../store_figure/determine_k.png)
+![Correlation and its first difference for 2 to 20 groups](../figures/determine_k.png)
 
 From this plot, we could see that when the number of groups reaches 9, the correlation increases to about 0.9. Here we choose 9 groups for the kmeans analysis.
 
@@ -269,7 +269,7 @@ end
 
 Then plot them using colormap as in section 5 of [an_example.m](an_example.m). The proportions of events in each group are labelled.
 
-![Duration, maximum, mean and cumulative intensity in each of the nine groups](../store_figure/codebook.png)
+![Duration, maximum, mean and cumulative intensity in each of the nine groups](../figures/codebook.png)
 
 From this plot, we could see that 70,097 MHW events are classified into 9 groups by their associated metric. Each group exhibits distinct MHW metrics, e.g. the MHWs in Group 6 are intense (large MaxInt and MeanInt) and long (large Duration and CumInt), accounting for about 1% of all MHWs. Here we fix the random seed so that we could reproduce the groups in this example.
 
@@ -296,7 +296,7 @@ end
 
 Then we average the SSTA over the days of the MHWs in each group as in [an_example.m](an_example.m).
 
-![SST anomalies during MHWs in each of the nine groups](../store_figure/sst_9.png)
+![SST anomalies during MHWs in each of the nine groups](../figures/sst_9.png)
 
 From these plots, we could see that the oceanic region off eastern Tasmania is anomalously warm during MHWs. The SSTA patterns vary among groups, e.g. we could see large positive SST anomalies during MHWs in Group 6.
 

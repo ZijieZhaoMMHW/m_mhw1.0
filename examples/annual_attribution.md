@@ -1,11 +1,11 @@
 # Four ways to assign marine heatwaves to calendar years
 
-Start MATLAB in the toolbox root and run the example section by section. The script reads the annual SST files from the toolbox’s data folder.
+Start MATLAB in the folder containing [setup_mhw.m](../setup_mhw.m) and run the example section by section. The script reads the annual SST files from the toolbox’s data folder.
 
 Here we use pure MATLAB in [annual_attribution.m](annual_attribution.m). If you would like to use C++ MEX, run [build_mhw_mex](../README.md#build-and-verify-the-mex-version) once, comment out the `@detect` line and uncomment the `@detect_mex` line. The following steps are the same.
 
 ```matlab
-addpath(pwd,fullfile(pwd,'examples'))
+setup_mhw
 detector = @detect;       % Pure MATLAB
 % detector = @detect_mex; % C++ MEX, up to eight threads
 ```
@@ -39,6 +39,6 @@ Peak-year attribution uses the first day on which the event reaches its lifetime
 
 The MATLAB table `contribution` gives the properties of each assigned event or fragment. The table `annual` contains one row per year and rule. Frequency counts assigned units. Mean duration and mean event-maximum intensity are unweighted means across those units. At this fully observed point, a year with no assigned events has frequency zero and both means are NaN.
 
-![Annual frequency, mean duration and mean event-maximum intensity under the four rules](../store_figure/annual_attribution.png)
+![Annual frequency, mean duration and mean event-maximum intensity under the four rules](../figures/annual_attribution.png)
 
 The all-touched-years and clipped-year frequency curves coincide. Each event contributes one count to every year it touches under either rule. Their duration and intensity curves can differ because clipping changes the properties assigned to each year.

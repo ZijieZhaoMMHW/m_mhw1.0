@@ -4,11 +4,15 @@ Comparing Outputs from **`m_mhw`** and Python module.
 Here we provide a comparison between outputs from **`m_mhw`** and [**`marineHeatwaves.py`**](https://github.com/ecjoliver/marineHeatWaves/blob/master/marineHeatWaves.py).Its associated code could be found in the same folder. 
 To simplify the testing process, we choose the `sst_full(1,2)` as the input dataset. 
 
-```
+Firstly, run [setup_mhw](../setup_mhw.m) from the toolbox root and change to the [testing](.) folder for this comparison. Here we use [testing_matlab.m](testing_matlab.m) and [testing_python.py](testing_python.py).
+
+```matlab
+setup_mhw
+cd testing
 sst_full=NaN(32,32,datenum(2016,12,31)-datenum(1982,1,1)+1);
 for i=1982:2016;
     file_here=['sst_' num2str(i)];
-    load(file_here);
+    load(fullfile(fileparts(which('mhw_sample')),'..','data',file_here));
     eval(['data_here=sst_' num2str(i) ';'])
     sst_full(:,:,(datenum(i,1,1):datenum(i,12,31))-datenum(1982,1,1)+1)=data_here;
 end

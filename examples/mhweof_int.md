@@ -6,10 +6,10 @@ In this template, we provide an example about performing EOF analysis on MHW cum
 Choosing the detection method
 -------------
 
-Firstly, let’s start MATLAB in the toolbox root. Here we use pure MATLAB in [mhweof_int.m](mhweof_int.m). If you would like to use C++ MEX, run [build_mhw_mex](../README.md#build-and-verify-the-mex-version) once, comment out the `@detect` line and uncomment the `@detect_mex` line. The following steps are the same.
+Firstly, let’s start MATLAB in the folder containing [setup_mhw.m](../setup_mhw.m). Here we use pure MATLAB in [mhweof_int.m](mhweof_int.m). If you would like to use C++ MEX, run [build_mhw_mex](../README.md#build-and-verify-the-mex-version) once, comment out the `@detect` line and uncomment the `@detect_mex` line. The following steps are the same.
 
 ```matlab
-addpath(pwd,fullfile(pwd,'examples'))
+setup_mhw
 detector = @detect;       % Pure MATLAB
 % detector = @detect_mex; % C++ MEX, up to eight threads
 ```
@@ -25,7 +25,7 @@ The `sst_full` contains SST in [147-155E, 45-37S] in resolution of 0.25 from 198
 
 ```matlab
 size(sst_full); %size of data
-load(fullfile(fileparts(which('mhw_sample')),'data','lon_and_lat.mat'));
+load(fullfile(fileparts(which('mhw_sample')),'..','data','lon_and_lat.mat'));
 datenum(2016,12,31)-datenum(1982,1,1)+1 % The temporal length is 35 years.
 ```
 
@@ -140,7 +140,7 @@ set(gca,'fontsize',19,'fontweight','bold','linewidth',3,'box','on','tickdir','in
 title(sprintf('PC1: %.2f%%',100*Ds(1)),'fontsize',26,'fontweight','bold');
 ```
 
-![First EOF and PC of cumulative intensity during 1982-2016](../store_figure/mhweof_b.png)
+![First EOF and PC of cumulative intensity during 1982-2016](../figures/mhweof_b.png)
 
 Here we encounter the classical EOF issue, which leads to EOF and PC patterns that are exactly the opposite of what you would normally expect to see. Keep in mind that the original data can be reconstructed as the product of EOF and PC, so changing the sign of EOF and PC at the same time will not bother the reconstruction of the original data. Here we do so.
 
@@ -170,6 +170,6 @@ set(gca,'fontsize',19,'fontweight','bold','linewidth',3,'box','on','tickdir','in
 title(sprintf('PC1: %.2f%%',100*Ds(1)),'fontsize',26,'fontweight','bold');
 ```
 
-![First EOF and PC of cumulative intensity after changing both signs](../store_figure/mhweof_a.png)
+![First EOF and PC of cumulative intensity after changing both signs](../figures/mhweof_a.png)
 
 The first EOF mode based on cumulative intensity resembles the output from [annual MHW days](../examples/mhweof.md), which is kind of reasonable as suggested by previous literature.

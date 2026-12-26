@@ -1,19 +1,22 @@
 An example about applying **`m_mhw`** to real-world data
 ==================================================================
 
-We provide an example about applying **`m_mhw`** to real-world data. In this example, we use **`m_mhw`** to detect and analyze MHWs off eastern Tasmania during 1982 - 2016.
+We provide an example about applying **`m_mhw`** to real-world data. In this example, we use **`m_mhw`** to detect and analyze MHWs off eastern Tasmania during 1993 - 2016 using SST from 1982 to 2016.
+
+Here we keep the [earlier example](an_example_legacy.m) with separate calls to `detect` for MHWs and MCSs. For the two detection methods and the figures shown below, have a look at [the current example](../examples/an_example.md). The group numbers may change when we run kmeans again.
 
 Loading data
 -------------
 
-Firstly, let’s load NOAA OI SST data (Reynolds et al., 2007). Due to the limitation of file size in Github, these data are stored in folder [data](https://github.com/ZijieZhaoMMHW/m_mhw1.0/tree/master/data) for one year per file. We need to reconstruct these data into one combined dataset.
+Firstly, let’s load NOAA OI SST data (Reynolds et al., 2007). Due to the limitation of file size in Github, these data are stored in folder [data](../data) for one year per file. We need to reconstruct these data into one combined dataset.
 
-```
+```matlab
+setup_mhw
 sst_full=NaN(32,32,datenum(2016,12,31)-datenum(1982,1,1)+1);
 for i=1982:2016;
     file_here=['sst_' num2str(i)];
-    load(file_here);
-    eval(['data_here=sst_' num2str(i) ‘;’])
+    load(fullfile(fileparts(which('mhw_sample')),'..','data',file_here));
+    eval(['data_here=sst_' num2str(i) ';'])
     sst_full(:,:,(datenum(i,1,1):datenum(i,12,31))-datenum(1982,1,1)+1)=data_here;
 end
 ```
@@ -22,9 +25,8 @@ The `sst_full` contains SST in [147-155E, 45-37S] in resolution of 0.25 from 198
 
 ```
 size(sst_full); %size of data
-load('lon_and_lat');
+load(fullfile(fileparts(which('mhw_sample')),'..','data','lon_and_lat.mat'));
 datenum(2016,12,31)-datenum(1982,1,1)+1 % The temporal length is 35 years.
-load(‘sst_loc’);% also load lon location and lat location
 
 ```
 
@@ -38,9 +40,9 @@ In this section we detect MHWs and MCSs off eastern Tasmania based on definition
 % traditional definition of MHWs (Hobday et al. 2016). We detected MHWs
 % during 1993 to 2016 for climatologies and thresholds in 1982 to 2005.
 
-[MHW,mclim,m90,mhw_ts]=detect(sst_full,datenum(1982,1,1):datenum(2016,12,31),datenum(1982,1,1),datenum(2005,12,31),datenum(1993,1,1),datenum(2016,12,31)); %take about 30 seconds.
+[MHW,mclim,m90,mhw_ts]=detect(sst_full,datenum(1982,1,1):datenum(2016,12,31),datenum(1982,1,1),datenum(2005,12,31),datenum(1993,1,1),datenum(2016,12,31));
 
-% Additionally, we also detect MCSs during 1982 to 2005 based on the same
+% Additionally, we also detect MCSs during 1993 to 2016 based on the same
 % climatologies. 
 
 [MCS,~,m10,mcs_ts]=detect(sst_full,datenum(1982,1,1):datenum(2016,12,31),datenum(1982,1,1),datenum(2005,12,31),datenum(1993,1,1),datenum(2016,12,31),'Event','MCS','Threshold',0.1);
@@ -57,9 +59,9 @@ MCS(1:5,:)
 The properties `mhw_onset` and `mhw_end` are in a strange format. This is due to the fact that they are originally constructed in numeric format. We could change it to date format by following steps.
 
 ```
-datevec(num2str(MHW{1:5,:}),'yyyymmdd') % vector
-datestr(datevec(num2str(MHW{1:5,:}),'yyyymmdd')) % string
-datenum(num2str(MHW{1:5,:}),'yyyymmdd') % number
+datevec(num2str(MHW.mhw_onset(1:5)),'yyyymmdd') % vector
+datestr(datevec(num2str(MHW.mhw_onset(1:5)),'yyyymmdd')) % string
+datenum(num2str(MHW.mhw_onset(1:5)),'yyyymmdd') % number
 ```
 
 Visualizing MHW/MCS time series
@@ -72,9 +74,9 @@ In this section we use `event_line` to visualize MHW/MCS events in grid (1,2). F
 figure('pos',[10 10 1000 1000]);
 event_line(sst_full,MHW,mclim,m90,[1 2],1982,[2015 9 1],[2016 5 1]);
 ```
-![Image text](https://github.com/ZijieZhao/see/blob/master/store_figure/event_mhw.png)
+![Image text](../figures/event_mhw.png)
 
-From this plot, we could see that oceanic region off eastern Tasmania in austral summer during 2015/2016 is dominated by intense MHWs, which has been already well discussed in Oliver et al. (2016).
+From this plot, we could see that oceanic region off eastern Tasmania in austral summer during 2015/2016 is dominated by intense MHWs, which has been already well discussed in Oliver et al. (2017).
 
 Let's also have a look at MCS time series during 1994.
 
@@ -83,7 +85,7 @@ Let's also have a look at MCS time series during 1994.
 figure('pos',[10 10 1000 1000]);
 event_line(sst_full,MCS,mclim,m10,[1 2],1982,[1994 1 1],[1994 12 31],'Event','MCS','Color',[0.5 0.5 1]);
 ```
-![Image text](https://github.com/ZijieZhao/see/blob/master/store_figure/event_mcs.png)
+![Image text](../figures/event_mcs.png)
 
 We could see that this year is dominated by four different MCS events, majorly in Jul to Sep.
 
@@ -104,9 +106,9 @@ for i=1:6;
 end
 ```
 
-For each metric, we get four outputs, which are `mean_?`, `annual_?`, `trend_?`, `p_?`, separately indicating the total mean, annual mean, annual trend and associated p-value of specified metric. 
+For each metric, we get four outputs, which are `mean_?`, `annual_?`, `trend_?`, `p_?`, separately indicating the total mean, annual values, annual trend and a flag based on the confidence interval of the trend.
 
-See if we could plot them. Note that here we actually show the decadal trend instead of annual trend to avoid too small values.
+See if we could plot them. Here we show the annual trends in the second row.
 
 ```
 % plot mean and trend
@@ -115,6 +117,8 @@ See if we could plot them. Note that here we actually show the decadal trend ins
 % eastern Tasmania exhibits significant positive trends of MHW metrics. 
 
 figure('pos',[10 10 1500 1500]);
+m_proj('miller','lon',[min(lon_used(:)) max(lon_used(:))],...
+    'lat',[min(lat_used(:)) max(lat_used(:))]);
 
 for i=1:6;
     subplot(2,6,i);
@@ -142,7 +146,7 @@ end
 
 
 ```
-![Image text](https://github.com/ZijieZhaoMMHW/m_mhw1.0/blob/master/store_figure/mean_and_trend.png)
+![Image text](../figures/mean_and_trend.png)
 
 We could see that, as a globally recongized hotspot, oceanic region in eastern Tasmania exhibits significantly increasing MHW metrics in most regions.
 
@@ -209,7 +213,7 @@ title('First Difference of Correlation','fontsize',16);
 set(gca,'fontsize',16);
 
 ```
-![Image text](https://github.com/ZijieZhao/see/blob/master/store_figure/determine_k.png)
+![Image text](../figures/determine_k.png)
 
 From this plot, it could be detected that, when number of groups reaches 9, the correlation increases to a relatively high value (~0.9) and its associated first difference tends to be stationary. Therefore, we choose 9 groups for kmeans analysis.
 
@@ -231,9 +235,9 @@ end
 
 Then plot them using colormap. The proportions of events in each group are labelled.
 
-![Image text](https://github.com/ZijieZhao/see/blob/master/store_figure/codebook.png)
+![Image text](../figures/codebook.png)
 
-From this plot, we could see that more than 70000 MHW events are classified into 9 groups by their associated metric. Each group exhibits distinct MHW metrics, e.g. few (2%) intense (large MaxInt and MeanInt) and long (large Duration and CumInt) MHWs tend to happen in Group 5.
+From this plot, we could see that more than 70000 MHW events are classified into 9 groups by their associated metric. Each group exhibits distinct MHW metrics, e.g. few (1%) intense (large MaxInt and MeanInt) and long (large Duration and CumInt) MHWs tend to happen in Group 6.
 
 Let's see their associated SST anomaly patterns.
 
@@ -249,15 +253,15 @@ m_d_unique=unique(time_used(:,2:3),'rows');
 
 ssta_full=NaN(size(sst_full));
 
-for i=1:size(m_d_unique);
+for i=1:size(m_d_unique,1);
     date_here=m_d_unique(i,:);
     index_here=find(time_used(:,2)==date_here(1) & time_used(:,3)==date_here(2));
     ssta_full(:,:,index_here)=sst_full(:,:,index_here)-nanmean(sst_full(:,:,index_here),3);
 end
 ```
-![Image text](https://github.com/ZijieZhao/see/blob/master/store_figure/sst_9.png)
+![Image text](../figures/sst_9.png)
 
-It could be detected that the existence of MHWs in this region is always companied by significant oceanic characteristics. Firstly, MHWs tend to happen in the period when oceanic region off eastern Tasmania is anomalously warm. Additionally, distinct surface conditions exist during specified MHW groups, e.g. sea surface is extremely hot during MHWs in Group 5.
+It could be detected that the existence of MHWs in this region is always companied by significant oceanic characteristics. Firstly, MHWs tend to happen in the period when oceanic region off eastern Tasmania is anomalously warm. Additionally, distinct surface conditions exist during specified MHW groups, e.g. sea surface is extremely hot during MHWs in Group 6.
 
 More things....
 -------------

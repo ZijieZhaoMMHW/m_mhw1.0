@@ -28,7 +28,7 @@ assert(isfile(built),'Compiler did not produce the requested MEX.');
 clear mhw_engine_mex
 movefile(built,target,'f');
 rehash
-fprintf('Built %s. Run test_mhw(true) to check both versions.\n',target);
+fprintf('Built %s. Run test_mhw(true) from the testing folder to check both versions.\n',target);
 end
 
 function out = quotePath(value)

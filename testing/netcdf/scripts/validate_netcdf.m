@@ -2,7 +2,7 @@ function validate_netcdf(nc,dest,dev)
 % Same observations for all validation cases. No timing in this function.
 oldpath=path;
 restore=onCleanup(@()path(oldpath)); %#ok<NASGU>
-addpath(dev,'-begin');
+addpath(fullfile(dev,'m_mhw'),'-begin');
 a=ncread(nc,'sst');
 t=ncread(nc,'time')+datenum(1982,1,1);
 assert(isequal(size(a),[32 32 12784]) && nnz(~isnan(a(:,:,1)))==941);

@@ -1,7 +1,7 @@
 function validate_type7(nc,dest)
 %VALIDATE_TYPE7 Compare both MEX layouts directly with m_mhw1.0 (1341beb).
-%   Run from the repository root after building MEX and adding testing to
-%   the path. Pass the benchmark NetCDF and a directory for the CSV report.
+%   Run setup_mhw and build_mhw_mex from the repository root.
+%   Add testing to the path. Pass the benchmark NetCDF and a directory for the CSV report.
 x = ncread(nc,'sst');
 t = double(ncread(nc,'time')) + datenum(1982,1,1);
 assert(isequal(size(x),[32 32 12784]) && nnz(isfinite(x(:,:,1)))==941);

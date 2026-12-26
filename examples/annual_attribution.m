@@ -1,6 +1,6 @@
 %% Four ways to assign marine heatwaves to calendar years
 % This example uses the NOAA OI SST V2 data supplied with m_mhw. Run
-% addpath('/path/to/m_mhw') first. We use grid point (1,2) off eastern
+% setup_mhw first. We use grid point (1,2) off eastern
 % Tasmania, as in an_example.m, so individual events can be followed.
 % Requires the Statistics and Machine Learning Toolbox.
 
@@ -11,10 +11,10 @@ detector = @detect;       % Pure MATLAB
 
 %% 1. Load daily SST at one grid point
 example_folder = fileparts(mfilename('fullpath'));
-toolbox_folder = fileparts(which('detect'));
+toolbox_folder = fileparts(fileparts(which('detect')));
 data_folder = fullfile(toolbox_folder,'data');
 assert(isfile(fullfile(data_folder,'sst_1982.mat')), ...
-    'Add the m_mhw root folder to the MATLAB path before running this example.')
+    'Run setup_mhw from the toolbox root before running this example.')
 
 time = datenum(1982,1,1):datenum(2016,12,31);
 sst = nan(1,1,numel(time));

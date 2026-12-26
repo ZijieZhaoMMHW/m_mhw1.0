@@ -13,7 +13,7 @@ detector = @detect;       % Pure MATLAB
 % This data includes SST in [147-155E, 45-37S] in resolution of 0.25 from
 % 1982 to 2016.
 
-load(fullfile(fileparts(which('mhw_sample')),'data','lon_and_lat.mat'));
+load(fullfile(fileparts(which('mhw_sample')),'..','data','lon_and_lat.mat'));
 
 %% 2. Detecting MHWs and corresponding categories
 
@@ -63,7 +63,7 @@ end
 
 %% 5. Visualization
 % Running this part requires cmocean toolbox (Thyng et al., 2016)
-load(fullfile(fileparts(which('mhw_sample')),'data','lon_and_lat.mat'));
+load(fullfile(fileparts(which('mhw_sample')),'..','data','lon_and_lat.mat'));
 figure('color','w','pos',[50 50 1460 1060]);
 m_proj('miller','lon',[nanmin(lon_used) nanmax(lon_used)],'lat',[nanmin(lat_used) nanmax(lat_used)]);
 color_name={'deep','algae','matter','amp'};

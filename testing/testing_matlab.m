@@ -4,7 +4,7 @@
 sst_full=NaN(32,32,datenum(2016,12,31)-datenum(1982,1,1)+1);
 for i=1982:2016;
     file_here=['sst_' num2str(i)];
-    load(file_here);
+    load(fullfile(fileparts(which('mhw_sample')),'..','data',file_here));
     eval(['data_here=sst_' num2str(i) ';'])
     sst_full(:,:,(datenum(i,1,1):datenum(i,12,31))-datenum(1982,1,1)+1)=data_here;
 end
@@ -14,6 +14,7 @@ sst_1_2=sst_full(1,2,:);
 csvwrite('sst_1_2.csv',[1;round(sst_1_2(:),2)]);
 % read it again to make sure MATLAB and Python get data from the same file
 sst_1_2=csvread('sst_1_2.csv');
+sst_1_2=sst_1_2(2:end);
 % detecting MHW using MATLAB
 [MHW,mclim,m90,mhw_ts]=detect(reshape(sst_1_2,1,1,length(sst_1_2)),datenum(1982,1,1):datenum(2016,12,31),datenum(1982,1,1),datenum(2005,12,31),datenum(1982,1,1),datenum(2016,12,31));
 

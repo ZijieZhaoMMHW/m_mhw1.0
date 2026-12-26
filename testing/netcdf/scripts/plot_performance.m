@@ -87,4 +87,4 @@ text(1.52,1.055,'MHWs','units','normalized','horiz','right','fontsize',28,'fontw
 
 %% 3. Saving the figure
 set(gcf,'PaperPositionMode','auto','InvertHardcopy','off');
-print(gcf,fullfile(fileparts(fileparts(folder)),'store_figure','netcdf_performance.png'),'-dpng','-r144');
+print(gcf,fullfile(fileparts(fileparts(folder)),'figures','netcdf_performance.png'),'-dpng','-r144');

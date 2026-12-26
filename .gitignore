@@ -8,3 +8,6 @@ slprj/
 codegen/
 matlab_crash_dump*
 .DS_Store
+
+# Local copy exported by the annual attribution example
+/examples/annual_attribution.png

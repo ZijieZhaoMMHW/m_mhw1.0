@@ -6,10 +6,10 @@ In this template, we provide an example performing EOF analysis on MHW data, foc
 Choosing the detection method
 -------------
 
-Firstly, let’s start MATLAB in the toolbox root. Here we use pure MATLAB in [mhweof.m](mhweof.m). If you would like to use C++ MEX, run [build_mhw_mex](../README.md#build-and-verify-the-mex-version) once, comment out the `@detect` line and uncomment the `@detect_mex` line. The following steps are the same.
+Firstly, let’s start MATLAB in the folder containing [setup_mhw.m](../setup_mhw.m). Here we use pure MATLAB in [mhweof.m](mhweof.m). If you would like to use C++ MEX, run [build_mhw_mex](../README.md#build-and-verify-the-mex-version) once, comment out the `@detect` line and uncomment the `@detect_mex` line. The following steps are the same.
 
 ```matlab
-addpath(pwd,fullfile(pwd,'examples'))
+setup_mhw
 detector = @detect;       % Pure MATLAB
 % detector = @detect_mex; % C++ MEX, up to eight threads
 ```
@@ -27,7 +27,7 @@ The `sst_full` contains SST in [147-155E, 45-37S] in resolution of 0.25 from 198
 
 ```matlab
 size(sst_full); %size of data
-load(fullfile(fileparts(which('mhw_sample')),'data','lon_and_lat.mat'));
+load(fullfile(fileparts(which('mhw_sample')),'..','data','lon_and_lat.mat'));
 datenum(2016,12,31)-datenum(1982,1,1)+1 % The temporal length is 35 years.
 ```
 
@@ -167,4 +167,4 @@ set(gca,'fontsize',19,'fontweight','bold','linewidth',3,'box','on','tickdir','in
 title(sprintf('PC1: %.2f%%',100*Ds(1)),'fontsize',26,'fontweight','bold');
 ```
 
-![First EOF and PC of annual MHW days during 1993-2016](../store_figure/mhweof.png)
+![First EOF and PC of annual MHW days during 1993-2016](../figures/mhweof.png)

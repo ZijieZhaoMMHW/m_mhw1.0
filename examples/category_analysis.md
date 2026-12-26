@@ -6,10 +6,10 @@ In this template, we provide an example about some initial analysis of MHW categ
 Choosing the detection method
 -------------
 
-Firstly, let’s start MATLAB in the toolbox root. Here we use pure MATLAB in [category_analysis.m](category_analysis.m). If you would like to use C++ MEX, run [build_mhw_mex](../README.md#build-and-verify-the-mex-version) once, comment out the `@detect` line and uncomment the `@detect_mex` line. The following steps are the same.
+Firstly, let’s start MATLAB in the folder containing [setup_mhw.m](../setup_mhw.m). Here we use pure MATLAB in [category_analysis.m](category_analysis.m). If you would like to use C++ MEX, run [build_mhw_mex](../README.md#build-and-verify-the-mex-version) once, comment out the `@detect` line and uncomment the `@detect_mex` line. The following steps are the same.
 
 ```matlab
-addpath(pwd,fullfile(pwd,'examples'))
+setup_mhw
 detector = @detect;       % Pure MATLAB
 % detector = @detect_mex; % C++ MEX, up to eight threads
 ```
@@ -27,7 +27,7 @@ The `sst_full` contains SST in [147-155E, 45-37S] in resolution of 0.25 from 198
 
 ```matlab
 size(sst_full); %size of data
-load(fullfile(fileparts(which('mhw_sample')),'data','lon_and_lat.mat'));
+load(fullfile(fileparts(which('mhw_sample')),'..','data','lon_and_lat.mat'));
 datenum(2016,12,31)-datenum(1982,1,1)+1 % The temporal length is 35 years.
 ```
 
@@ -95,7 +95,7 @@ Visualization
 Running this part requires [M_Map](https://www.eoas.ubc.ca/~rich/map.html) and the cmocean toolbox ([Thyng et al., 2016](https://www.jstor.org/stable/24862699))
 
 ```matlab
-load(fullfile(fileparts(which('mhw_sample')),'data','lon_and_lat.mat'));
+load(fullfile(fileparts(which('mhw_sample')),'..','data','lon_and_lat.mat'));
 figure('color','w','pos',[50 50 1460 1060]);
 m_proj('miller','lon',[nanmin(lon_used) nanmax(lon_used)],'lat',[nanmin(lat_used) nanmax(lat_used)]);
 color_name={'deep','algae','matter','amp'};
@@ -133,4 +133,4 @@ for i=1:4
 end
 ```
 
-![Annual frequency and MHW days from moderate to extreme MHWs](../store_figure/mhw_category.png)
+![Annual frequency and MHW days from moderate to extreme MHWs](../figures/mhw_category.png)

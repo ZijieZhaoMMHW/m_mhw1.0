@@ -1,9 +1,9 @@
 # Compare pure MATLAB with eight-thread C++ MEX
 
-Add the toolbox root and its examples directory to the MATLAB path. The [benchmark](mhw_efficiency.m) loads daily SST off eastern Tasmania from 1982 through 2016. It uses the 1982–2005 climatology and detects events in 1993–2016. No mapping package is needed.
+Firstly, run [setup_mhw](../setup_mhw.m) from the toolbox root. The [benchmark](mhw_efficiency.m) loads daily SST off eastern Tasmania from 1982 through 2016. It uses the 1982–2005 climatology and detects events in 1993–2016. No mapping package is needed.
 
 ```matlab
-addpath(pwd,fullfile(pwd,'examples'))
+setup_mhw
 timings = mhw_efficiency();       % Pure MATLAB, detect and detectc
 ```
 
@@ -47,7 +47,7 @@ events = detector(sst,t,dates{:},'Event','both');
 disp([height(events.MHW),height(events.MCS)])
 ```
 
-Expected counts are 70,097 warm events and 34,414 cold spells. The shared calculation uses P90 and P10 from the same sample windows. Requesting only events omits the full daily output grids. For detailed numerical checks against the previous release, run `test_mhw(true)` after building the MEX.
+Expected counts are 70,097 warm events and 34,414 cold spells. The shared calculation uses P90 and P10 from the same sample windows. Requesting only events omits the full daily output grids. For detailed numerical checks against the previous release, see [how to run the tests](../README.md#build-and-verify-the-mex-version).
 
 ## NetCDF comparison
 

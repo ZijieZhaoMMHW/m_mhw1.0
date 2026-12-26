@@ -6,7 +6,7 @@ Detect marine heatwaves (MHWs) and marine cold spells (MCSs) in daily temperatur
 
 Here we detected **70,097 MHWs in 0.182 s** using **`detect_mex`** (8 threads), including the NetCDF read. With the same Type 5 percentile on the Tasmanian grid, this was **4.72×** as fast as pure MATLAB `detect` and **35.54×** as fast as the original [m_mhw1.0](https://github.com/ZijieZhaoMMHW/m_mhw1.0/tree/1341beb7f2a9fc1dbb9c0b2977a9c21be27ecd9c) `detect`.
 
-[![Median time and range of three runs on the same NetCDF file, from fastest to slowest. The current MEX and pure MATLAB functions are in bold.](store_figure/netcdf_performance.png)](#performance-and-accuracy)
+[![Median time and range of three runs on the same NetCDF file, from fastest to slowest. The current MEX and pure MATLAB functions are in bold.](figures/netcdf_performance.png)](#performance-and-accuracy)
 
 We timed all methods on the same 941 ocean cells on an Apple M4. Percentile rules, thread counts and file outputs vary. Some of Oliver’s runs overlapped other work. See the [timings and event comparisons](#performance-and-accuracy) and [independent Python and R checks](#independent-checks-on-python-and-r).
 
@@ -16,15 +16,17 @@ We timed all methods on the same 941 ocean cells on an Apple M4. Percentile rule
 
 | Version | Event table | Events by grid cell | Requirements |
 |---|---|---|---|
-| Pure MATLAB | `detect` | `detectc` | MATLAB, no compiler |
-| MATLAB + C++ MEX | `detect_mex` | `detectc_mex` | Compile once. Up to eight CPU threads for the full detector |
+| Pure MATLAB | [`detect`](m_mhw/detect.m) | [`detectc`](m_mhw/detectc.m) | MATLAB, no compiler |
+| MATLAB + C++ MEX | [`detect_mex`](m_mhw/detect_mex.m) | [`detectc_mex`](m_mhw/detectc_mex.m) | Compile once. Up to eight CPU threads for the full detector |
 
-Start MATLAB in the toolbox root. The [quick start](examples/quick_start.m) runs with pure MATLAB by default. It needs no compiler, mapping package or Parallel Computing Toolbox. Use the Statistics and Machine Learning Toolbox for MATLAB R2020a and the reference tests.
+Firstly, start MATLAB in the folder containing [setup_mhw.m](setup_mhw.m) and run the two lines below. The [quick start](examples/quick_start.m) runs with pure MATLAB by default. It needs no compiler, mapping package or Parallel Computing Toolbox. Use the Statistics and Machine Learning Toolbox for MATLAB R2020a and the reference tests.
 
 ```matlab
-addpath(pwd,fullfile(pwd,'examples'))
+setup_mhw
 quick_start
 ```
+
+Run `setup_mhw` once per MATLAB session. It adds [m_mhw](m_mhw) and [examples](examples) to the MATLAB path. You can then change to your own working folder and use `detect` as before.
 
 The [sample SST](data) covers eastern Tasmania (147–155°E, 45–37°S) from 1982 to 2016. With a 1982–2005 baseline and detection over 1993–2016, either detector returns **70,097 heatwaves** and **34,414 cold spells**.
 
@@ -45,14 +47,16 @@ The scripts use event tables. For a cell array indexed by grid point, see the [t
 
 ## Build and verify the MEX version
 
-From the toolbox root, compile once with a configured C++ compiler. The following check compares the two event tables using the same SST and settings.
+From the folder containing `setup_mhw.m`, run [`build_mhw_mex`](m_mhw/build_mhw_mex.m) once with a configured C++ compiler. The following check compares the two event tables using the same SST and settings.
 
 ```matlab
+setup_mhw
 build_mhw_mex
 [sst,t,dates] = mhw_sample();
 MHW = detect(sst,t,dates{:});
 E = detect_mex(sst,t,dates{:});
 assert(isequaln(E,MHW))
+addpath('testing','-end')
 test_mhw(true)
 ```
 
@@ -60,11 +64,11 @@ The C++ module computes the climatology, thresholds, circular smoothing, run det
 
 With Intel MATLAB on macOS, `build_mhw_mex('clang')` is an alternative using Apple Command Line Tools. Compiled files stay local. See the [build and validation notes](docs/detection.md#build-and-validate) for details.
 
-Run `test_mhw()` to check the pure MATLAB version alone. Both test modes compare with the previous implementation kept under [testing/private](testing/private).
+To check pure MATLAB alone, run `setup_mhw`, `addpath('testing','-end')` and [`test_mhw()`](testing/test_mhw.m) from the toolbox root. Both test modes compare with the previous implementation kept under [testing/private](testing/private).
 
 ## Percentile options
 
-All four functions default to `'percentile','matlab'` (Type 5). Use `'percentile','python'` for the original toolbox's Type 7 interpolation. Both MEX entry points compute it [directly in C++](src/mhw_engine_mex.cpp) without a Python installation.
+All four functions default to `'percentile','matlab'` (Type 5). Use `'percentile','python'` for the original toolbox's Type 7 interpolation. Both MEX entry points compute it [directly in C++](m_mhw/src/mhw_engine_mex.cpp) without a Python installation.
 
 ```matlab
 [sst,t,dates] = mhw_sample();
@@ -145,7 +149,13 @@ Start with the [detector selection](#choose-the-detector-in-an-example) in the f
 
 The map sections use [M_Map](https://www.eoas.ubc.ca/~rich/map.html). Category maps also use cmocean. The category counts and some trend metrics use the Image Processing Toolbox. You can run the detection sections before installing these plotting and analysis dependencies.
 
-Use [event_line](event_line.m) for site plots, [composites](composites.m) for composites and [mhw_warming](mhw_warming.m) for idealised temperature pulses. [mean_and_trend](mean_and_trend.m) retains the historical aggregation method. Check the annual attribution rules before interpreting trends.
+Use [event_line](m_mhw/event_line.m) for site plots, [composites](m_mhw/composites.m) for composites and [mhw_warming](m_mhw/mhw_warming.m) for idealised temperature pulses. [mean_and_trend](m_mhw/mean_and_trend.m) retains the historical aggregation method. Check the annual attribution rules before interpreting trends.
+
+## Toolbox folders
+
+- [m_mhw](m_mhw) contains the MATLAB functions, the [private functions](m_mhw/private) and the [C++ source](m_mhw/src).
+- [examples](examples) contains the scripts and their corresponding tutorials. We use the SST files in [data](data) and show the results in [figures](figures).
+- [docs](docs) contains the detection guide and change history. The regression tests and timing comparisons are in [testing](testing).
 
 ## Citation and licence
 

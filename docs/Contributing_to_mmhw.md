@@ -2,6 +2,6 @@
 
 Open issues and pull requests in the repository you are working in. Include the MATLAB release, operating system, entry point and a small reproducible example. Remove private paths and any data that should stay local.
 
-For a detector change, run `test_mhw()` from the toolbox root. If a C++ compiler is available, run `build_mhw_mex` and `test_mhw(true)`. Keep event definitions in the shared MATLAB code. If a scientific definition changes, document it explicitly and add a test that demonstrates the change. Leave the previous reference implementation unchanged.
+For a detector change, run [`setup_mhw`](../setup_mhw.m), `addpath('testing','-end')` and [`test_mhw()`](../testing/test_mhw.m) from the toolbox root. If a C++ compiler is available, run `build_mhw_mex` and `test_mhw(true)`. Keep event definitions in the shared MATLAB code. If a scientific definition changes, document it explicitly and add a test that demonstrates the change. Leave the previous reference implementation unchanged.
 
 See the [code of conduct](Code_of_Conduct.md).

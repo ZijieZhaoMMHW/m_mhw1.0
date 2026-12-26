@@ -1,7 +1,7 @@
 A quick start with **`m_mhw`**
 ==================================================================
 
-Here we use NOAA OI SST data off eastern Tasmania to detect marine heatwaves (MHWs) and marine cold spells (MCSs). Firstly, let’s start MATLAB in the toolbox root.
+Here we use NOAA OI SST data off eastern Tasmania to detect marine heatwaves (MHWs) and marine cold spells (MCSs). Firstly, let’s start MATLAB in the folder containing [setup_mhw.m](../setup_mhw.m).
 
 Choosing the detection method
 -------------
@@ -9,7 +9,7 @@ Choosing the detection method
 Here we use pure MATLAB in [quick_start.m](quick_start.m). If you would like to use C++ MEX, run [build_mhw_mex](../README.md#build-and-verify-the-mex-version) once, comment out the `@detect` line and uncomment the `@detect_mex` line. The following steps are the same.
 
 ```matlab
-addpath(pwd,fullfile(pwd,'examples'))
+setup_mhw
 detector = @detect;       % Pure MATLAB
 % detector = @detect_mex; % C++ MEX, up to eight threads
 ```

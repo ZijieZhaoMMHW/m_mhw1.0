@@ -6,10 +6,10 @@ In this template, we provide an example containing simple analysis of monthly an
 Choosing the detection method
 -------------
 
-Firstly, let’s start MATLAB in the toolbox root. Here we use pure MATLAB in [seasonality.m](seasonality.m). If you would like to use C++ MEX, run [build_mhw_mex](../README.md#build-and-verify-the-mex-version) once, comment out the `@detect` line and uncomment the `@detect_mex` line. The following steps are the same.
+Firstly, let’s start MATLAB in the folder containing [setup_mhw.m](../setup_mhw.m). Here we use pure MATLAB in [seasonality.m](seasonality.m). If you would like to use C++ MEX, run [build_mhw_mex](../README.md#build-and-verify-the-mex-version) once, comment out the `@detect` line and uncomment the `@detect_mex` line. The following steps are the same.
 
 ```matlab
-addpath(pwd,fullfile(pwd,'examples'))
+setup_mhw
 detector = @detect;       % Pure MATLAB
 % detector = @detect_mex; % C++ MEX, up to eight threads
 ```
@@ -27,7 +27,7 @@ The `sst_full` contains SST in [147-155E, 45-37S] in resolution of 0.25 from 198
 
 ```matlab
 size(sst_full); %size of data
-load(fullfile(fileparts(which('mhw_sample')),'data','lon_and_lat.mat'));
+load(fullfile(fileparts(which('mhw_sample')),'..','data','lon_and_lat.mat'));
 datenum(2016,12,31)-datenum(1982,1,1)+1 % The temporal length is 35 years.
 ```
 
@@ -141,6 +141,6 @@ s=colorbar('southoutside','position',[.25 .046 .55 .016],...
 set(s,'ticks',0:.5:3);
 ```
 
-![MHW days per month and MHW intensity in the four austral seasons](../store_figure/mhwseas.png)
+![MHW days per month and MHW intensity in the four austral seasons](../figures/mhwseas.png)
 
 The first row of the figure corresponds to the average number of MHW days in each season, and the second row is the average intensity of MHW days in each season.

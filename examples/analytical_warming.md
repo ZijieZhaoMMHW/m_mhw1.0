@@ -3,8 +3,8 @@
 Here we examine how background warming alone affects the intensity and duration of marine heatwaves (MHWs). Run [analytical_warming.m](analytical_warming.m) section by section in MATLAB, starting in the toolbox root.
 
 ```matlab
-addpath(pwd)
-run('examples/analytical_warming.m')
+setup_mhw
+analytical_warming
 ```
 
 Here we use a fixed threshold and calculate the results analytically. This example requires no SST data, additional toolboxes or MEX compilation.
@@ -27,11 +27,11 @@ sum(pulse+0.7 > 1.3)
 
 Only pulse 3 was initially detected. Its peak increases from 1.60 to 2.30 °C. Pulse 2 now also qualifies, with a peak of 1.60 °C. Averaging over both events gives a peak of 1.95 °C and a duration of 47 days. Thus the mean peak rises by only 0.35 °C, whereas mean duration increases from 25 to 47 days.
 
-![Three illustrative pulses before and after warming, followed by analytical means for normally distributed amplitudes](../store_figure/analytical_warming.png)
+![Three illustrative pulses before and after warming, followed by analytical means for normally distributed amplitudes](../figures/analytical_warming.png)
 
 ## 2. Repeat the comparison for normally distributed amplitudes
 
-The lower panels are **not averages of the three pulses above**. Here we keep the distribution of amplitudes unchanged, with a mean and standard deviation of 0.30 °C. The function [mhw_warming](../mhw_warming.m) calculates the expectations directly, without drawing random samples.
+The lower panels are **not averages of the three pulses above**. Here we keep the distribution of amplitudes unchanged, with a mean and standard deviation of 0.30 °C. The function [mhw_warming](../m_mhw/mhw_warming.m) calculates the expectations directly, without drawing random samples.
 
 ```matlab
 warming = 0:0.05:0.70;
