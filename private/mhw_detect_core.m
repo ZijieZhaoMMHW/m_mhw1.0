@@ -1,8 +1,8 @@
 function [MHW,mclim,m90,mhw_ts,category_ts,baseline] = mhw_detect_core( ...
     asCells,mexThreads,temp,time,cli_start,cli_end,mhw_start,mhw_end,varargin)
-% Shared climatology, threshold, run detection and output assembly.
+% Shared options, calendar validation and output interface.
 % Adapted from m_mhw 1341beb7f2a9. See LICENSE.txt.
-% Only the public wrappers choose the output format and quantile engine.
+% Only the public wrappers choose the output format and detector.
 
 ip = inputParser;
 ip.addParameter('Event','MHW');
@@ -33,7 +33,6 @@ else
     isHigh = strcmp(o.Event,'MHW');
 end
 nTail = numel(isHigh);
-o.MexThreads = mexThreads;
 for field = {'BlockSize','minDuration','smoothPercentileWidth'}
     validateattributes(o.(field{1}),{'numeric'},{'scalar','integer','positive'},mfilename,field{1});
 end
@@ -66,20 +65,66 @@ if cached
     m90 = reshape(b.m90,np,366,nTail);
 else
     checkDaily(o.ClimTemp,o.ClimTime);
-    if o.MexThreads>0
-        if ~isa(o.ClimTemp,'double') || ~isa(o.Threshold,'double') || ~strcmp(o.percentile,'matlab')
-            error('m_mhw:MexInput','The MEX version requires double baseline data and probabilities with MATLAB percentiles. Use detect or detectc for single or Python percentiles.');
-        end
-        if ~isfile(fullfile(fileparts(mfilename('fullpath')),['mhw_quantile_mex.' mexext]))
-            error('m_mhw:MexBuild','Run build_mhw_mex once for this platform, or use detect or detectc.');
-        end
-    end
     if size(o.ClimTemp,1) ~= nx || size(o.ClimTemp,2) ~= ny
         error('m_mhw:Grid','ClimTemp must have the same spatial size as temp.');
     end
     if cli_end < o.ClimTime(1) || cli_start > o.ClimTime(end)
         error('m_mhw:ClimateRange','ClimTime must overlap the climatology period.');
     end
+end
+
+names = {'mhw_onset','mhw_end','mhw_dur','int_max','int_mean', ...
+         'int_var','int_cum','xloc','yloc','category'};
+if mexThreads>0
+    if ~isfile(fullfile(fileparts(mfilename('fullpath')),['mhw_engine_mex.' mexext]))
+        error('m_mhw:MexBuild','Run build_mhw_mex once for this platform, or use detect or detectc.');
+    end
+    if ~isa(o.Threshold,'double') || (~cached && ~isa(o.ClimTemp,'double'))
+        error('m_mhw:MexInput','Use double baseline data and probabilities for MEX. For single baseline data use detect or detectc.');
+    end
+    % Convert MATLAB dates once. The native engine builds the reference
+    % windows, computes both tails, and emits rows in the requested order.
+    [doy,ymd] = calendarDays((double(mhw_start):double(mhw_end)).');
+    w = double(o.WindowHalfWidth);
+    if cached
+        clim = []; calendar = []; shift = 0;
+        cacheC = mclim; cacheQ = m90;
+    else
+        clim = o.ClimTemp;
+        calendar = calendarDays((double(cli_start)-w:double(cli_end)+w).');
+        shift = double(cli_start)-w-double(o.ClimTime(1));
+        cacheC = []; cacheQ = [];
+    end
+    python = strcmp(o.percentile,'python');
+    p = o.Threshold;
+    if ~python, p = (p*100)/100; end
+    config = [mexThreads double(o.BlockSize) double(isHigh(1)) ...
+        double(mhw_start)-double(time(1)) shift w double(o.smoothPercentileWidth) ...
+        double(o.minDuration) double(o.maxGap) double(asCells) double(python)];
+    out = cell(1,max(1,min(nargout,5)));
+    [out{:}] = mhw_engine_mex(temp,clim,calendar,doy,ymd,p,config,cacheC,cacheQ);
+    result = out{1};
+    if ~asCells
+        for k=1:nTail
+            result{k} = array2table(result{k},'VariableNames',names);
+        end
+    end
+    if nTail==1
+        MHW = result{1};
+    else
+        MHW = struct();
+        MHW.MHW = result{1}; MHW.MCS = result{2};
+    end
+    if nargout>=2, mclim = out{2}; end
+    if nargout>=3, m90 = out{3}; end
+    if nargout>=4, mhw_ts = out{4}; end
+    if nargout>=5, category_ts = out{5}; end
+    if nargout>=6, baseline = struct('settings',{settings},'mclim',mclim,'m90',m90); end
+    return
+end
+
+% Pure MATLAB computation. No compiler or native library is needed.
+if ~cached
     climate = reshape(o.ClimTemp,np,[]);
     w = double(o.WindowHalfWidth);
     [windows,source,offset] = climateWindows(cli_start,cli_end,w,o.ClimTime);
@@ -175,8 +220,6 @@ for k = 1:nBlocks
     end
 end
 
-names = {'mhw_onset','mhw_end','mhw_dur','int_max','int_mean', ...
-         'int_var','int_cum','xloc','yloc','category'};
 % detect iterates x, then y, then time. MATLAB linear indices vary x first.
 result = cell(1,nTail);
 for tail = 1:nTail
@@ -256,19 +299,12 @@ else
 end
 c = nan(nnz(wet),366);
 useMatlab = strcmp(o.percentile,'matlab');
-if o.MexThreads>0
-    % Match MATLAB R2020a quantile's probability-to-percent conversion.
-    p = (o.Threshold*100)/100;
-    q = mhw_quantile_mex(data.',windows,p,double(o.MexThreads));
-else
-    q = nan(nnz(wet),366,nTail);
-end
+q = nan(nnz(wet),366,nTail);
 for day = [1:59 61:366]
     idx = windows{day};
     if isempty(idx), continue; end
     samples = data(:,idx);
     c(:,day) = mean(samples,2,'omitnan');
-    if o.MexThreads>0, continue; end
     if useMatlab
         % A vector of probabilities lets both tails share a single sort.
         values = quantile(samples,o.Threshold,2);

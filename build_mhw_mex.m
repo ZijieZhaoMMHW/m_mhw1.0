@@ -1,18 +1,18 @@
 function build_mhw_mex(compiler)
-%BUILD_MHW_MEX Compile the optional C++ quantile function on this platform.
+%BUILD_MHW_MEX Compile the optional eight-thread C++ detector on this platform.
 % build_mhw_mex uses MATLAB's configured C++ compiler (mex -setup C++).
 % build_mhw_mex('clang') uses Apple Command Line Tools on Intel MATLAB
 % for macOS. This also covers R2020a running under Rosetta.
 if nargin<1, compiler='mex'; end
 compiler = validatestring(compiler,{'mex','clang'});
 root = fileparts(mfilename('fullpath'));
-source = fullfile(root,'src','mhw_quantile_mex.cpp');
+source = fullfile(root,'src','mhw_engine_mex.cpp');
 dest = fullfile(root,'private');
-target = fullfile(dest,['mhw_quantile_mex.' mexext]);
+target = fullfile(dest,['mhw_engine_mex.' mexext]);
 scratch = tempname;
 mkdir(scratch);
 cleanup = onCleanup(@()rmdir(scratch,'s'));
-built = fullfile(scratch,['mhw_quantile_mex.' mexext]);
+built = fullfile(scratch,['mhw_engine_mex.' mexext]);
 switch compiler
     case 'mex'
         mex('-R2018a','-O','-outdir',scratch,source);
@@ -25,7 +25,7 @@ switch compiler
         assert(status==0,'Apple Clang failed. %s',message);
 end
 assert(isfile(built),'Compiler did not produce the requested MEX.');
-clear mhw_quantile_mex
+clear mhw_engine_mex
 movefile(built,target,'f');
 rehash
 fprintf('Built %s. Run test_mhw(true) to check both versions.\n',target);

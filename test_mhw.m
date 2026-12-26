@@ -10,5 +10,6 @@ addpath(root,fullfile(root,'testing'),'-begin');
 assert(strcmp(which('detect'),fullfile(root,'detect.m')), ...
        'Switch to the intended toolbox root before testing.');
 test_detection();
+if includeMex, test_engine(); end
 test_tasman(includeMex);
 end

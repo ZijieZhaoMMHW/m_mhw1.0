@@ -24,7 +24,7 @@ assert(isequaln(table2array(local),G{1,1}))
 assert(height(E)==70097)
 ```
 
-The same checks apply to `detect_mex` and `detectc_mex`. The cell array saves a global sort. Actual timing depends on the grid, event count and output size.
+The same checks apply to `detect_mex` and `detectc_mex`. The native table writer emits rows directly in the required order. Actual timing depends on the grid, event count and output size.
 
 ## Compare warm and cold events
 
@@ -35,6 +35,6 @@ disp([height(events.MHW),height(events.MCS)])
 
 Expected counts are 70,097 warm events and 34,414 cold spells. The shared calculation uses P90 and P10 from the same sample windows. Requesting only events omits the full daily output grids. For detailed numerical checks against the previous release, run `test_mhw(true)` after building the MEX.
 
-## Example run
+## NetCDF comparison
 
-On one Mac with MATLAB R2020a Update 8 (MACI64), the median of five calls per function was 0.747 s for `detect`, 0.741 s for `detectc`, 0.424 s for `detect_mex` and 0.422 s for `detectc_mex`. These are in-memory times for this example. They exclude disk I/O, compilation and application startup. See the [individual measurements in seconds](../testing/tasman_benchmark.csv).
+The [same-file benchmark](../testing/netcdf/README.md) measures reading SST through producing events. The in-memory example above also produces daily fields. Its timer excludes file I/O. For historical context, [these earlier timings](../testing/tasman_benchmark.csv) were recorded with the **quantile-only** MEX at commit `8a1d32c`.

@@ -1,0 +1,73 @@
+# Same-file comparison on Tasmanian SST
+
+The benchmark measures wall time from opening one NetCDF file through obtaining the native event catalogue. Each configuration runs three times after warm-up and recomputes its own climatology. The questions are how the complete MEX compares with the previous quantile-only module and how closely the different detection conventions agree.
+
+## Observed results
+
+The full eight-thread `detect_mex` took 0.1818 seconds including NetCDF reading. Its median was 3.34 times faster than the quantile-only MEX, 4.72 times faster than pure MATLAB and 35.54 times faster than the public reference. The full MEX and marine-extremes in m_mhw mode had slightly overlapping ranges. The default and Type 7 modes have different event definitions.
+
+| Configuration | Median (s) | Range (s) | Events |
+|---|---:|---:|---:|
+| m_mhw1.0 detect | 6.4628 | 5.8994 – 7.5361 | 70,097 |
+| m_mhw-dev detect | 0.8587 | 0.8558 – 0.9341 | 70,097 |
+| m_mhw-dev 8a1d32c detect_mex | 0.6076 | 0.5479 – 0.6636 | 70,097 |
+| m_mhw-dev detect_mex | 0.1818 | 0.1622 – 0.1869 | 70,097 |
+| m_mhw-dev detectc_mex | 0.1812 | 0.1509 – 0.1996 | 70,097 |
+| m_mhw-dev detect (percentile=python) | 1.0558 | 1.0395 – 1.2275 | 70,777 |
+| m_mhw-dev detect_mex (percentile=python) | 0.1944 | 0.1870 – 0.2078 | 70,777 |
+| marine-extremes m_mhw 8T | 0.1948 | 0.1867 – 0.2011 | 70,097 |
+| marine-extremes standard 8T | 0.1605 | 0.1552 – 0.1690 | 70,777 |
+| heatwave3 8T | 0.4367 | 0.4304 – 0.5047 | 70,768 |
+| heatwaveR | 131.2070 | 124.5580 – 140.7730 | 70,768 |
+| Oliver marineHeatWaves | 128.8643 | 87.3461 – 154.0438 | 70,777 |
+
+The complete table covers [18 configurations](results/summary.csv) and [54 trials](results/runs.csv). See the [same-cell event comparison](results/event_overlap.csv) and [all six MATLAB outputs](results/full_outputs.csv). For each of 12 combinations of mode, output layout and percentile, pure MATLAB and full MEX agreed exactly across all outputs on this system. Default settings recovered all 70,097 warm events and 34,414 cold events in the example. With Type 7, all 70,777 warm events agreed with Oliver's module in cell, start, end and category. Computed peak intensities differed by at most 2 × 10⁻¹⁴ °C.
+
+## Input
+
+Use the 35 annual SST arrays distributed with this repository. `scripts/prepare.py` checks the round trip through NetCDF with equal NaNs. All tests take the same uncompressed `tasman.nc` as their only SST input. File SHA-256 for this run was `c86d0b0759dc935cd12a114f93fb30fb292f57d7416a8626fd159f15eae244d6`. The SST array, including missing values, hashed in time/latitude/longitude order as little-endian float64, was `827c7e3e842e13e3ae11c86cefb5d11a56ed22515445958800eb00469b848a22`.
+
+Daily data span 1982–2016 with 12,784 days and a 32 × 32 grid of which 941 cells have complete records and 83 are always missing. Use 1982–2005 for climatology and 1993–2016 for detection. All timers use warm events, P90, an 11-day sample window, 31-day smoothing, a minimum duration of five days and maximum gap of two days. Use the event catalogue with categories, without requesting extra daily grids.
+
+## Reproduction
+
+Use separate checkout directories for the current detector, [the public reference](https://github.com/ZijieZhaoMMHW/m_mhw1.0/tree/1341beb7f2a9fc1dbb9c0b2977a9c21be27ecd9c) and the earlier quantile-only detector at `8a1d32c93775b25eddbfa7d693c28c09f7b9c96a`. Build both MEX targets in their respective roots with `build_mhw_mex` before measuring. This run used `build_mhw_mex('clang')` on Intel MATLAB for macOS. From the benchmark directory run the following commands using a new working directory.
+
+```sh
+mkdir -p run
+"$PYGRID" scripts/prepare.py ../../data run
+export OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1
+"$PYOLIVER" scripts/oliver.py run/tasman.nc run 3
+Rscript --vanilla scripts/run_heatwaveR.R run/tasman.nc run 3
+for profile in standard m_mhw hw3; do
+  for n in 1 8; do
+    "$PYGRID" scripts/gridded.py run/tasman.nc run "$profile" "$n" 3
+  done
+done
+```
+
+Use absolute paths in MATLAB. `bench_matlab` makes local copies of the old entry points under unique names to isolate their private helpers. The table/cell comparison happens after the timers stop. Keep validation separate from timing.
+
+```matlab
+root = pwd;
+dev = fileparts(fileparts(root));
+prior = '/path/to/checkout-8a1d32c';
+legacy = '/path/to/checkout-1341beb';
+addpath(dev,fullfile(root,'scripts'));
+nc = fullfile(root,'run','tasman.nc');
+bench_matlab(nc,fullfile(root,'run'),dev,legacy,prior,3);
+validate_netcdf(nc,fullfile(root,'reproduced'),dev);
+test_mhw(true);
+```
+
+Run `"$PYGRID" scripts/summarize.py run reproduced` for a local copy of the results including compressed event catalogues. The repository contains the small tables, with no duplicated SST file, event archives or compiled MEX binaries.
+
+## Measurement and validation
+
+- The MATLAB event-only timers include `ncread` for temperature and time. The original public release builds daily grids internally. `part8` and `part8c` use the prior Type 5 quantile MEX. `mex8` and `mex8c` use the full detector. The suffix `c` indicates cell layout. `pure7` and `mex7` switch to Type 7. The relative cost of the file read can be assessed from `read_s` and the median per-run difference `median_detection_s`.
+- [marine-extremes](https://github.com/Radianjayjay/marine-extremes) 0.2.4 uses the event catalogue only with `compat='standard'` or `compat='m_mhw'` and a separate process per Rayon thread count. [heatwave3](https://github.com/robwschlegel/heatwave3) 1.6.4 runs `ts2clm3` then `detect_event3` through the Python interface. This includes writing the climatology and event NetCDF files with compression off. Optional pandas conversion is timed separately as `pandas_extra_s`.
+- [heatwaveR](https://github.com/robwschlegel/heatwaveR/tree/e0ae30dc48f3eee1e25190e97916a2223126f714) 1.0.0 uses sequential `ts2clm` and `detect_event(categories=TRUE)`. [Oliver's original module](https://github.com/ecjoliver/marineHeatWaves/blob/d7292bf08ade0af213fa760b0d7e4adfe5f52894/marineHeatWaves.py) runs once per wet cell with `alternateClimatology` retaining five available shoulder days. A warning occurred in the original decline-rate calculation. Decline rates are outside the comparisons.
+- All packages retain native calendar and interpolation rules, with optional rounding disabled in the heatwave packages. MATLAB Type 5 and Type 7 both retain inclusive comparisons. A matching event has the same cell, start and end. Event and grid-day Jaccard percentages are intersection divided by union. Peak and category differences are evaluated only on matching events. Matching on this input does not imply universal equivalence.
+- `full_outputs.csv` compares the original public output objects from pure MATLAB and full MEX using `isequaln`, including all ten catalogue fields, C, Q, A, K and the cache. Both directions of cache reuse are also asserted. `test_mhw(true)` checks the default path against the frozen original for both warm and cold events.
+- Apple M4, 10 cores, 16 GiB, macOS 15.3. MATLAB R2020a Update 8 and R 4.2.3 were x86_64 under Rosetta, Python 3.12.16 was arm64. MATLAB used its default computational thread limit. R used ncdf4 1.19, data.table 1.14.2 with one thread and Rcpp 1.0.9. PYGRID used NumPy 2.3.5, pandas 2.2.3, netCDF4 1.7.6, cftime 1.6.7, SciPy 1.16.3, xarray 2025.6.1, h5py 3.16.0 and pyarrow 20.0.0. PYOLIVER used NumPy 1.26.4 for compatibility and the unmodified original module on PYTHONPATH.
+- Framework startup, compilation, validation, explicit exports to CSV and warm-up calls are excluded. OS file caches were left enabled. The timed configurations ran sequentially. Some Oliver measurements overlapped development builds and validation. System load varied. Inspect the raw runs before interpreting small differences. These measurements apply to one grid and these APIs.

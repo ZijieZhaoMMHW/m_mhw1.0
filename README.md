@@ -9,7 +9,7 @@ Detect marine heatwaves (MHWs) and marine cold spells (MCSs) in daily temperatur
 | Version | Event table | Events by grid cell | Requirements |
 |---|---|---|---|
 | Pure MATLAB | `detect` | `detectc` | MATLAB, no compiler |
-| MATLAB + C++ MEX | `detect_mex` | `detectc_mex` | Compile once. Up to eight CPU threads for Type 5 quantiles |
+| MATLAB + C++ MEX | `detect_mex` | `detectc_mex` | Compile once. Up to eight CPU threads for the full detector |
 
 Start MATLAB in the repository root. The pure MATLAB version accepts single or double data. For MATLAB R2020a and the reference tests, use the Statistics and Machine Learning Toolbox. Mapping examples use [M_Map](https://www.eoas.ubc.ca/~rich/map.html). Detection requires no mapping package or Parallel Computing Toolbox.
 
@@ -40,9 +40,11 @@ assert(isequaln(E,MHW))
 test_mhw(true)
 ```
 
-The C++ module uses double baseline temperatures and probabilities with `'percentile','matlab'`. Both versions compute the same event statistics in MATLAB. With Intel MATLAB on macOS, `build_mhw_mex('clang')` is an alternative using Apple Command Line Tools. Compiled files stay local. See the [build and validation notes](docs/detection.md#build-and-validate) for details.
+The C++ module computes the climatology, Type 5 or Type 7 thresholds, circular smoothing, run detection, gap merging, statistics, categories and optional daily grids. MATLAB handles input checks, calendar conversion and public output formats. Use double baseline data and probabilities. Both engines support `'percentile','python'` to switch to Type 7 interpolation while retaining the inclusive comparison. Rebuild the MEX after upgrading from the quantile-only version.
 
-Run `test_mhw()` to check the pure MATLAB version alone. Both test modes compare with the previous implementation kept under [testing/private](testing/private).
+With Intel MATLAB on macOS, `build_mhw_mex('clang')` is an alternative using Apple Command Line Tools. Compiled files stay local. See the [build and validation notes](docs/detection.md#build-and-validate) for details.
+
+Run `test_mhw()` to check the pure MATLAB version alone. Both test modes compare with the previous implementation kept under [testing/private](testing/private). See the [same-file NetCDF benchmark](testing/netcdf/README.md) for comparisons with the quantile-only MEX, the original MATLAB release and other packages.
 
 ## Examples and analysis
 

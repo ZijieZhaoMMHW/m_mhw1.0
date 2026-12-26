@@ -43,6 +43,7 @@ Fixing a small error in the function `mean_and_trend`
 Development version
 -------------------
 - Pure MATLAB detection uses shared calendar windows, spatial blocks and grouped event statistics.
-- Eight-thread C++ MEX quantiles are available through `detect_mex` and `detectc_mex`.
+- `detect_mex` and `detectc_mex` now run the full detector on up to eight C++ threads. Rebuild with `build_mhw_mex`. Both percentile modes are supported.
+- Added cross-engine cache checks and a same-file NetCDF benchmark against the previous quantile-only MEX and public MATLAB implementation.
 - Added joint warm and cold detection, reusable baseline output, a sample loader and regression tests.
 - The cell interface now pads an external baseline using its supplied ClimTime, matching the table interface. Empty table results keep all ten columns.

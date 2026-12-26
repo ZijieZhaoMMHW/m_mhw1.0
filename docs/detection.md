@@ -6,7 +6,7 @@
 [E,C,Q,A,K,B] = detect(temp,time,cli_start,cli_end,mhw_start,mhw_end);
 ```
 
-Replace `detect` with `detect_mex`, `detectc` or `detectc_mex` to change the implementation or output format. All four use the [same event calculations](../private/mhw_detect_core.m).
+Replace `detect` with `detect_mex`, `detectc` or `detectc_mex` to change the implementation or output format. The four functions share the [MATLAB interface](../private/mhw_detect_core.m). The compiled functions run an independent [native detector](../src/mhw_engine_mex.cpp).
 
 - `temp` has dimensions x × y × day. For a single site use `reshape(sst,1,1,[])`. Use NaN for missing values.
 - `time` is a contiguous sequence of daily MATLAB serial dates. Each date has one temperature slice. Keep a NaN slice for a missing day.
@@ -29,7 +29,7 @@ A table with no events still has the ten columns below. Cell matrices use the sa
 | mhw_dur | Duration including merged gaps, in days |
 | int_max | Highest anomaly for heatwaves or lowest for cold spells |
 | int_mean | Mean event anomaly |
-| int_var | Historical name for sample standard deviation, computed with MATLAB std |
+| int_var | Historical name for sample standard deviation, using the same normalization as MATLAB std |
 | int_cum | Sum of event anomalies in temperature × days |
 | xloc, yloc | One-based spatial indices in the supplied array |
 | category | Maximum event category capped at 4 |
@@ -45,8 +45,8 @@ A table with no events still has the ten columns below. Cell matrices use the sa
 | minDuration | 5 | Keep runs of at least this many consecutive days before joining. |
 | maxGap | 2 | Join qualifying runs separated by at most this many days. |
 | ClimTemp, ClimTime | temp, time | Optional independent baseline on the same spatial grid. |
-| percentile | matlab | Type 5. Pure MATLAB also accepts python for Type 7 interpolation. This changes the quantile rule only. |
-| BlockSize | 1024 | Maximum number of spatial cells per computation block. |
+| percentile | matlab | Type 5. Both engines also accept python for Type 7 interpolation. This changes the quantile rule only. |
+| BlockSize | 1024 | Maximum number of sites processed at once. The MEX may use smaller tiles. |
 | Baseline | empty | Pass B to reuse precomputed C and Q. |
 
 Only calendar-day centres inside the reference period contribute. Samples near the boundaries can come from adjacent dates outside the reference period if available. Missing boundary data are padded with NaN. February 29 is interpolated between February 28 and March 1 before smoothing. A missing sample breaks an exceedance run. If a gap containing NaN is subsequently joined, the historical mean, standard deviation and sum propagate that NaN. With minDuration set to 1, the historical detector skips a new isolated run beginning on the final day. Both implementations preserve this convention.
@@ -81,8 +81,16 @@ build_mhw_mex
 test_mhw(true)
 ```
 
-On Intel MATLAB for macOS, including R2020a under Rosetta, Apple Command Line Tools can compile directly with `build_mhw_mex('clang')`. Rebuild on each target platform. The generated file lives in private/ and is excluded from version control. The [C++ module](../src/mhw_quantile_mex.cpp) assigns up to eight workers to the active cells in one block. It uses rank selection for one or two quantiles. All calls to the MATLAB API stay on the main thread.
+On Intel MATLAB for macOS, including R2020a under Rosetta, Apple Command Line Tools can compile directly with `build_mhw_mex('clang')`. Rebuild on each target platform. The generated file lives in private/ and is excluded from version control. Rebuild after updating from the earlier quantile-only implementation. The new binary is named `mhw_engine_mex` and the old `mhw_quantile_mex` binary is ignored.
 
-The accelerated path expects double baseline observations and probabilities with the MATLAB percentile rule. Select the pure MATLAB entry points for single-precision climatologies or Python percentiles. For an external baseline the cell interface now uses ClimTime for padding, matching the table interface. For Type 7 a single remaining valid sample is returned directly.
+### Native execution
+
+The [C++ detector](../src/mhw_engine_mex.cpp) builds the baseline windows once. Up to eight workers, including the calling thread, gather neighboring spatial cells into contiguous time series. A worker owns the whole series for each assigned cell. It selects percentile ranks, interpolates February 29, applies a circular moving mean, joins qualifying runs, and computes the event statistics and requested grids. The caller assembles events in stable x, y, onset order. Only the caller uses the MATLAB API. Temporary time-series buffers span at most eight cells per worker, subject to BlockSize. Inputs, final outputs and event records still need to fit in RAM.
+
+Use double baseline observations and probabilities for MEX. Use pure MATLAB for single-precision baselines. Both engines accept `'percentile','python'` for Type 7 interpolation. This setting retains the inclusive threshold comparison and the toolbox calendar rules. It does not request all conventions of another package. A cache constructed by either engine can be passed to the other with the same settings.
+
+The native interpolation, moving mean and event reductions follow the operation order tested against MATLAB R2020a Update 8. Floating-point reductions may differ across MATLAB versions and compiler settings. Run `test_mhw(true)` after building for another platform. Avoid unsafe floating-point optimizations such as fast-math, which can change NaN handling and threshold ties.
+
+[Engine tests](../testing/test_engine.m) check both percentile modes, alternate climatologies, short records, threshold ties, merged gaps, all-missing series, joint MHW/MCS detection, output selection and cache exchange. [NetCDF tests](../testing/netcdf/README.md) cover the same observations for both implementations and both output formats.
 
 [Full-data tests](../testing/test_tasman.m) compare each implementation against the frozen table and cell functions at [1341beb](https://github.com/ZijieZhaoMMHW/m_mhw1.0/commit/1341beb7f2a9fc1dbb9c0b2977a9c21be27ecd9c). [Synthetic tests](../testing/test_detection.m) cover leap days, equality at thresholds, joined gaps, missing values, both percentile conventions, cache reuse and invalid inputs. Use the [timing example](../examples/mhw_efficiency.md) to measure performance on your system.

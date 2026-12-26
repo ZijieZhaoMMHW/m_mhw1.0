@@ -1,9 +1,10 @@
 function varargout = detectc_mex(varargin)
-%DETECTC_MEX Detect marine heatwaves or cold spells with eight-thread C++ MEX quantiles.
+%DETECTC_MEX Detect marine heatwaves or cold spells with the eight-thread C++ engine.
 %   [E,C,Q,A,K,B] = detectc_mex(X,T,C0,C1,D0,D1,Name,Value,...)
 %   E is a per-grid cell array. Each nonempty cell has ten numeric columns.
-%   Run build_mhw_mex first. Use double baseline data and probabilities
-%   with 'percentile','matlab'. No Parallel Computing Toolbox is required.
+%   Run build_mhw_mex first. Use double baseline data and probabilities.
+%   Both 'matlab' and 'python' percentile rules are available.
+%   No Parallel Computing Toolbox is required.
 %   X is [nx ny nt] daily temperature. T is a contiguous datenum vector.
 %   C0,C1 are inclusive baseline dates and D0,D1 are inclusive detection dates.
 %   All dates are datenums. Use NaN slices for missing days.
