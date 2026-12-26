@@ -1,6 +1,6 @@
 # Same-file comparison on Tasmanian SST
 
-The benchmark measures wall time from opening one NetCDF file through obtaining the native event catalogue. Each configuration runs three times after warm-up and recomputes its own climatology. The table ranks all 16 configurations from fastest to slowest by median wall time.
+The benchmark measures wall time from opening one NetCDF file through obtaining the native event catalogue. Each configuration runs three times after warm-up and recomputes its own climatology. The table ranks all 16 configurations from fastest to slowest by median wall time. Bold names and times highlight the current m_mhw functions.
 
 ## Observed results
 
@@ -9,16 +9,16 @@ The full eight-thread `detect_mex` took 0.1818 seconds including NetCDF reading.
 | Configuration | Median (s) | Range (s) | Events |
 |---|---:|---:|---:|
 | marine-extremes standard 8T | 0.1605 | 0.1552 – 0.1690 | 70,777 |
-| m_mhw-dev detectc_mex 8T | 0.1812 | 0.1509 – 0.1996 | 70,097 |
-| m_mhw-dev detect_mex 8T | 0.1818 | 0.1622 – 0.1869 | 70,097 |
-| m_mhw-dev detect_mex (percentile=python) 8T | 0.1944 | 0.1870 – 0.2078 | 70,777 |
+| **m_mhw-dev `detectc_mex` 8T** | **0.1812** | 0.1509 – 0.1996 | 70,097 |
+| **m_mhw-dev `detect_mex` 8T** | **0.1818** | 0.1622 – 0.1869 | 70,097 |
+| **m_mhw-dev `detect_mex` (percentile=python) 8T** | **0.1944** | 0.1870 – 0.2078 | 70,777 |
 | marine-extremes m_mhw 8T | 0.1948 | 0.1867 – 0.2011 | 70,097 |
 | marine-extremes standard 1T | 0.3702 | 0.3692 – 0.3714 | 70,777 |
 | heatwave3 8T | 0.4367 | 0.4304 – 0.5047 | 70,768 |
 | marine-extremes m_mhw 1T | 0.4814 | 0.4259 – 0.4994 | 70,097 |
-| m_mhw-dev detect | 0.8587 | 0.8558 – 0.9341 | 70,097 |
-| m_mhw-dev detectc | 0.9296 | 0.8583 – 0.9902 | 70,097 |
-| m_mhw-dev detect (percentile=python) | 1.0558 | 1.0395 – 1.2275 | 70,777 |
+| **m_mhw-dev `detect`** | **0.8587** | 0.8558 – 0.9341 | 70,097 |
+| **m_mhw-dev `detectc`** | **0.9296** | 0.8583 – 0.9902 | 70,097 |
+| **m_mhw-dev `detect` (percentile=python)** | **1.0558** | 1.0395 – 1.2275 | 70,777 |
 | heatwave3 1T | 2.2811 | 2.2547 – 2.2876 | 70,768 |
 | m_mhw1.0 detectc | 5.9408 | 5.8858 – 6.3153 | 70,097 |
 | m_mhw1.0 detect | 6.4628 | 5.8994 – 7.5361 | 70,097 |

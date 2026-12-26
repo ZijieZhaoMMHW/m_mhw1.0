@@ -70,18 +70,19 @@ On the Tasmanian grid, **`detect_mex` took 0.182 s** including the NetCDF read. 
 
 Each run read the same `tasman.nc` (32 × 32 cells, 941 ocean cells, 12,784 daily SST fields from 1982–2016), computed a fresh 1982–2005 climatology and detected heatwaves in 1993–2016. We used P90, an 11-day sampling window, 31-day smoothing, a five-day minimum and a two-day maximum gap. After warm-up, we timed each workflow from opening the file to obtaining the event catalogue with categories.
 
-Selected configurations are ranked from fastest to slowest by median wall time. The [full results](testing/netcdf/README.md#observed-results) also include single-thread runs and the other cell-array interfaces.
+Selected configurations are ranked from fastest to slowest by median wall time. Bold names and times highlight the current m_mhw functions. The [full results](testing/netcdf/README.md#observed-results) include all 16 configurations.
 
 | Implementation | Percentile or mode | Median of 3 runs (s) | Heatwaves |
 |---|---|---:|---:|
 | marine-extremes (8 threads) | `standard` | 0.1605 | 70,777 |
-| **`detectc_mex` (8 threads)** | Type 5 | **0.1812** | **70,097** |
-| **`detect_mex` (8 threads)** | Type 5 | **0.1818** | **70,097** |
-| **`detect_mex` (8 threads)** | Type 7 | **0.1944** | **70,777** |
+| **`detectc_mex` (8 threads)** | Type 5 | **0.1812** | 70,097 |
+| **`detect_mex` (8 threads)** | Type 5 | **0.1818** | 70,097 |
+| **`detect_mex` (8 threads)** | Type 7 | **0.1944** | 70,777 |
 | marine-extremes (8 threads) | `m_mhw` | 0.1948 | 70,097 |
 | heatwave3 (8 threads) | Gridded, includes NetCDF writes | 0.4367 | 70,768 |
-| Pure MATLAB `detect` | Type 5 | 0.8587 | 70,097 |
-| Pure MATLAB `detect` | Type 7 | 1.0558 | 70,777 |
+| **Pure MATLAB `detect`** | Type 5 | **0.8587** | 70,097 |
+| **Pure MATLAB `detectc`** | Type 5 | **0.9296** | 70,097 |
+| **Pure MATLAB `detect`** | Type 7 | **1.0558** | 70,777 |
 | Original m_mhw1.0 `detect` | Type 5 | 6.4628 | 70,097 |
 | Oliver's marineHeatWaves | One call per ocean cell | 128.8643¹ | 70,777 |
 | heatwaveR | One call per ocean cell | 131.2070 | 70,768 |
