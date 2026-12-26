@@ -1,5 +1,10 @@
 %% An example providing some initial analysis of MHW category (Hobday et al., 2018)
 
+% Here we use pure MATLAB by default. To use C++ MEX, run build_mhw_mex
+% once, comment out the first line below and uncomment the second one.
+detector = @detect;       % Pure MATLAB
+% detector = @detect_mex; % C++ MEX, up to eight threads
+
 %% 1. Loading data
 
 % Load NOAA OI SST V2 data
@@ -16,7 +21,7 @@ load(fullfile(fileparts(which('mhw_sample')),'data','lon_and_lat.mat'));
 % traditional definition of MHWs (Hobday et al. 2016). We detected MHWs
 % during 1993 to 2016 for climatologies and thresholds in 1982 to 2005.
 tic
-[MHW,mclim,m90,mhw_ts,category_ts] = detect(sst_full,time,dates{:});
+[MHW,mclim,m90,mhw_ts,category_ts] = detector(sst_full,time,dates{:});
 toc
 
 % The last column in the table `MHW` is just the category of corresponding
@@ -59,27 +64,38 @@ end
 %% 5. Visualization
 % Running this part requires cmocean toolbox (Thyng et al., 2016)
 load(fullfile(fileparts(which('mhw_sample')),'data','lon_and_lat.mat'));
+figure('color','w','pos',[50 50 1460 1060]);
 m_proj('miller','lon',[nanmin(lon_used) nanmax(lon_used)],'lat',[nanmin(lat_used) nanmax(lat_used)]);
 color_name={'deep','algae','matter','amp'};
 title_name={'Moderate','Strong','Severe','Extreme'};
 for i=1:4
-    subplot(2,4,i)
+    subplot('position',[.057+.236*(i-1) .609 .222 .343]);
     m_pcolor(lon_used,lat_used,(freq_category(:,:,i))');
     shading interp
     cmocean(color_name{i});
     m_coast('patch',[0.7 0.7 0.7],'linewidth',2);
-    m_grid('fontname','consolas','fontsize',8);
-    s=colorbar('fontsize',8,'fontname','consolas');
-    s.Label.String='/year';
-    title(['MHW frequency - ' title_name{i}],'fontname','consolas','fontsize',12);
+    yt=[];
+    if i==1, yt=[-44 -41 -38]; end
+    m_grid('xtick',[],'ytick',yt,'linestyle','none',...
+        'linewidth',3,'fontsize',18,'tickdir','in','ticklen',0.013);
+    set(findobj(gca,'type','text'),'fontweight','bold');
+    s=colorbar('southoutside','position',[.067+.236*(i-1) .579 .202 .016],...
+        'fontsize',17,'fontweight','bold','linewidth',1.8);
+    s.Label.String='Events/year';
+    title(['Frequency - ' title_name{i}],'fontsize',21,'fontweight','bold');
 
-    subplot(2,4,i+4)
+    subplot('position',[.057+.236*(i-1) .132 .222 .343]);
     m_pcolor(lon_used,lat_used,(mhwday_category(:,:,i))');
     shading interp
     cmocean(color_name{i});
     m_coast('patch',[0.7 0.7 0.7],'linewidth',2);
-    m_grid('fontname','consolas','fontsize',8);
-    s=colorbar('fontsize',8,'fontname','consolas');
-    s.Label.String='days/year';
-    title(['MHW days - ' title_name{i}],'fontname','consolas','fontsize',12);
+    yt=[];
+    if i==1, yt=[-44 -41 -38]; end
+    m_grid('xtick',[148 151 154],'ytick',yt,'linestyle','none',...
+        'linewidth',3,'fontsize',18,'tickdir','in','ticklen',0.013);
+    set(findobj(gca,'type','text'),'fontweight','bold');
+    s=colorbar('southoutside','position',[.067+.236*(i-1) .070 .202 .016],...
+        'fontsize',17,'fontweight','bold','linewidth',1.8);
+    s.Label.String='Days/year';
+    title(['MHW days - ' title_name{i}],'fontsize',21,'fontweight','bold');
 end

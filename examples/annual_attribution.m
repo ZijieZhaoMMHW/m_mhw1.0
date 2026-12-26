@@ -1,15 +1,20 @@
 %% Four ways to assign marine heatwaves to calendar years
-% This example uses the NOAA OI SST V2 data supplied with m_mhw1.0. Run
-% addpath('/path/to/m_mhw1.0') first. We use grid point (1,2) off eastern
+% This example uses the NOAA OI SST V2 data supplied with m_mhw. Run
+% addpath('/path/to/m_mhw') first. We use grid point (1,2) off eastern
 % Tasmania, as in an_example.m, so individual events can be followed.
 % Requires the Statistics and Machine Learning Toolbox.
+
+% Here we use pure MATLAB by default. To use C++ MEX, run build_mhw_mex
+% once, comment out the first line below and uncomment the second one.
+detector = @detect;       % Pure MATLAB
+% detector = @detect_mex; % C++ MEX, up to eight threads
 
 %% 1. Load daily SST at one grid point
 example_folder = fileparts(mfilename('fullpath'));
 toolbox_folder = fileparts(which('detect'));
 data_folder = fullfile(toolbox_folder,'data');
 assert(isfile(fullfile(data_folder,'sst_1982.mat')), ...
-    'Add the m_mhw1.0 root folder to the MATLAB path before running this example.')
+    'Add the m_mhw root folder to the MATLAB path before running this example.')
 
 time = datenum(1982,1,1):datenum(2016,12,31);
 sst = nan(1,1,numel(time));
@@ -26,7 +31,7 @@ assert(all(isfinite(sst(:))), 'This example assumes complete daily SST at the se
 % Use the dates and default detection settings of the original example.
 first_day = datenum(1993,1,1);
 last_day = datenum(2016,12,31);
-[MHW,~,~,mhw_ts] = detect(sst,time,datenum(1982,1,1),datenum(2005,12,31),first_day,last_day);
+[MHW,~,~,mhw_ts] = detector(sst,time,datenum(1982,1,1),datenum(2005,12,31),first_day,last_day);
 intensity = reshape(mhw_ts,[],1);  % daily SST minus seasonal climatology on event days
 dates = datetime((first_day:last_day)','ConvertFrom','datenum');
 day_year = year(dates);
@@ -109,21 +114,27 @@ disp(contribution(contribution.Event==example_event,:))
 
 % On this fully observed grid point, years with no assigned events have
 % frequency zero and undefined mean duration and mean event-maximum intensity.
-fig = figure('Color','w','Position',[100 100 900 780]);
+fig = figure('Color','w','Position',[50 50 1150 935]);
 metrics = {'Frequency','MeanDuration','MeanMaximumIntensity'};
 units = {'Events per year','Days','Intensity (°C)'};
 titles = {'(a) Frequency','(b) Mean duration','(c) Mean event-maximum intensity'};
 styles = {'-','--','-',':'};
+colours = [.02 .32 .57; .84 .29 .08; .05 .52 .40; .49 .17 .57];
 for m = 1:3
-    ax = subplot(3,1,m); hold(ax,'on')
+    ax = subplot('position',[.105 .093+(3-m)*.298 .865 .226]); hold(ax,'on')
     for r = 1:4
         plot(ax,years,annual_by_rule{r}.(metrics{m}),styles{r}, ...
-            'LineWidth',1.8,'DisplayName',char(rules(r)));
+            'Color',colours(r,:),'LineWidth',3.4,'DisplayName',char(rules(r)));
     end
-    title(ax,titles{m},'FontSize',20,'FontWeight','bold')
-    ylabel(ax,units{m}); xlim(ax,[years(1) years(end)])
-    set(ax,'FontSize',13,'LineWidth',2,'Box','on')
-    if m==1, legend(ax,'Location','northoutside','Orientation','horizontal','Box','off'); end
+    title(ax,titles{m},'FontSize',25,'FontWeight','bold')
+    ylabel(ax,units{m},'FontSize',18,'FontWeight','bold'); xlim(ax,[years(1) years(end)])
+    set(ax,'FontSize',19,'FontWeight','bold','LineWidth',3,'TickDir','in','Box','on')
+    if m<3, set(ax,'XTickLabel',[]); end
+    if m==1
+        lg=legend(ax,'Orientation','horizontal','Box','off','FontSize',19);
+        lg.Units='normalized';
+        lg.Position(1:2)=[.525-lg.Position(3)/2 .948];
+    end
 end
 xlabel('Year')
 exportgraphics(fig,fullfile(example_folder,'annual_attribution.png'),'Resolution',300)

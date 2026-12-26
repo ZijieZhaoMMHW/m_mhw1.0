@@ -4,9 +4,13 @@ Add the toolbox root and its examples directory to the MATLAB path. The [benchma
 
 ```matlab
 addpath(pwd,fullfile(pwd,'examples'))
-timings = mhw_efficiency();       % detect, detectc
-build_mhw_mex                     % once per platform
-timings = mhw_efficiency(true);   % also detect_mex, detectc_mex
+timings = mhw_efficiency();       % Pure MATLAB, detect and detectc
+```
+
+To include the two eight-thread MEX functions, [compile once](../README.md#build-and-verify-the-mex-version) and run the comparison. Set the optional second argument to change the number of repeats.
+
+```matlab
+timings = mhw_efficiency(true);   % All four entry points, five timed runs each
 ```
 
 Each function receives identical inputs and returns all five scientific outputs. The first call per function warms up MATLAB and checks the result. The benchmark rotates function order and reports medians over five measured runs. Data loading and validation are outside the timer. Report the MATLAB version and platform with timings.
@@ -24,12 +28,22 @@ assert(isequaln(table2array(local),G{1,1}))
 assert(height(E)==70097)
 ```
 
-The same checks apply to `detect_mex` and `detectc_mex`. The native table writer emits rows directly in the required order. Actual timing depends on the grid, event count and output size.
+With MEX available, compare both layouts with their pure MATLAB equivalents. The native table writer emits rows in the same order.
+
+```matlab
+E_mex = detect_mex(sst,t,dates{:});
+G_mex = detectc_mex(sst,t,dates{:});
+assert(isequaln(E_mex,E) && isequaln(G_mex,G))
+```
+
+Timing depends on the grid, event count and output size.
 
 ## Compare warm and cold events
 
 ```matlab
-events = detect(sst,t,dates{:},'Event','both');
+detector = @detect;       % Pure MATLAB (default)
+% detector = @detect_mex; % C++ MEX, up to eight threads
+events = detector(sst,t,dates{:},'Event','both');
 disp([height(events.MHW),height(events.MCS)])
 ```
 

@@ -1,13 +1,13 @@
 # Why can MHWs last longer with little change in mean peak intensity?
 
-Here we examine how background warming alone affects the intensity and duration of marine heatwaves (MHWs). Run [analytical_warming.m](analytical_warming.m) section by section in MATLAB. From the toolbox root:
+Here we examine how background warming alone affects the intensity and duration of marine heatwaves (MHWs). Run [analytical_warming.m](analytical_warming.m) section by section in MATLAB, starting in the toolbox root.
 
 ```matlab
 addpath(pwd)
 run('examples/analytical_warming.m')
 ```
 
-This example requires no SST data or additional toolboxes.
+Here we use a fixed threshold and calculate the results analytically. This example requires no SST data, additional toolboxes or MEX compilation.
 
 ## 1. Warm the same three pulses
 

@@ -1,5 +1,9 @@
-%% Choose @detect for pure MATLAB or @detect_mex after build_mhw_mex.
-detector = @detect;
+%% Choose the detection method
+% Here we use pure MATLAB by default. To use C++ MEX, run build_mhw_mex
+% once, comment out the first line below and uncomment the second one.
+detector = @detect;       % Pure MATLAB
+% detector = @detect_mex; % C++ MEX, up to eight threads
+
 [sst,t,dates] = mhw_sample();
 
 %% One baseline, two event tables and two sets of thresholds

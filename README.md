@@ -2,7 +2,7 @@
 
 Detect marine heatwaves (MHWs) and marine cold spells (MCSs) in daily temperature records, from one site to a spatial grid. Both versions use the same calendar, event definitions and output formats.
 
-[Quick start](examples/quick_start.m) · [Detection options and outputs](docs/detection.md) · [Percentile options](#percentile-options) · [Performance and accuracy](#performance-and-accuracy) · [Change history](docs/Changing_History.md)
+[Quick start](examples/quick_start.md) · [Examples](#examples-and-analysis) · [Detection options and outputs](docs/detection.md) · [Percentile options](#percentile-options) · [Performance and accuracy](#performance-and-accuracy) · [Change history](docs/Changing_History.md)
 
 ## Choose a version
 
@@ -11,36 +11,44 @@ Detect marine heatwaves (MHWs) and marine cold spells (MCSs) in daily temperatur
 | Pure MATLAB | `detect` | `detectc` | MATLAB, no compiler |
 | MATLAB + C++ MEX | `detect_mex` | `detectc_mex` | Compile once. Up to eight CPU threads for the full detector |
 
-Start MATLAB in the repository root. The pure MATLAB version accepts single or double data. For MATLAB R2020a and the reference tests, use the Statistics and Machine Learning Toolbox. Mapping examples use [M_Map](https://www.eoas.ubc.ca/~rich/map.html). Detection requires no mapping package or Parallel Computing Toolbox.
+Start MATLAB in the toolbox root. The [quick start](examples/quick_start.m) runs with pure MATLAB by default. It needs no compiler, mapping package or Parallel Computing Toolbox. Use the Statistics and Machine Learning Toolbox for MATLAB R2020a and the reference tests.
 
 ```matlab
 addpath(pwd,fullfile(pwd,'examples'))
-[sst,t,dates] = mhw_sample();
-[MHW,clim,p90,intensity,category] = detect(sst,t,dates{:});
-disp(MHW(1:5,:))
+quick_start
 ```
 
-The included [NOAA OI SST V2 data](data) cover eastern Tasmania (147–155°E, 45–37°S) in 1982–2016. Using a 1982–2005 baseline and detecting in 1993–2016 gives 70,097 heatwaves and 34,414 cold spells.
+The [sample SST](data) covers eastern Tasmania (147–155°E, 45–37°S) from 1982 to 2016. With a 1982–2005 baseline and detection over 1993–2016, either detector returns **70,097 heatwaves** and **34,414 cold spells**.
+
+### Choose the detector in an example
+
+Each of the seven detection examples has one script. Leave one assignment active at the top and run the script from the beginning. For C++ MEX, [build it once](#build-and-verify-the-mex-version), then comment out the first assignment and uncomment the second. All subsequent calls use the selected function, including calls that reuse a baseline.
 
 ```matlab
-events = detect(sst,t,dates{:},'Event','both');
+detector = @detect;       % Pure MATLAB (default)
+% detector = @detect_mex; % C++ MEX, up to eight threads
+
+[sst,t,dates] = mhw_sample();
+[events,clim,threshold] = detector(sst,t,dates{:},'Event','both');
 disp([height(events.MHW),height(events.MCS)])
-local = detectc(sst,t,dates{:});
-disp(local{1,2})
 ```
 
-For a single cold tail, specify both `'Event','MCS'` and `'Threshold',0.1`. Request only the first output when you only need events.
+The scripts use event tables. For a cell array indexed by grid point, see the [table and cell example](examples/mhw_efficiency.md#choose-the-output-format). The [quick start guide](examples/quick_start.md) shows direct calls, detection of a single cold tail and baseline reuse.
 
 ## Build and verify the MEX version
 
+From the toolbox root, compile once with a configured C++ compiler. The following check compares the two event tables using the same SST and settings.
+
 ```matlab
 build_mhw_mex
+[sst,t,dates] = mhw_sample();
+MHW = detect(sst,t,dates{:});
 E = detect_mex(sst,t,dates{:});
 assert(isequaln(E,MHW))
 test_mhw(true)
 ```
 
-The C++ module computes the climatology, thresholds, circular smoothing, run detection, gap merging, statistics, categories and optional daily grids. MATLAB handles input checks, calendar conversion and public output formats. Use double baseline data and probabilities. Rebuild the MEX whenever the C++ source changes.
+The C++ module computes the climatology, thresholds, circular smoothing, run detection, gap merging, statistics, categories and optional daily grids. MATLAB handles input checks, calendar conversion and public output formats. Use double baseline data and probabilities for MEX. Pure MATLAB also accepts single-precision data. Rebuild the MEX whenever the C++ source changes.
 
 With Intel MATLAB on macOS, `build_mhw_mex('clang')` is an alternative using Apple Command Line Tools. Compiled files stay local. See the [build and validation notes](docs/detection.md#build-and-validate) for details.
 
@@ -115,8 +123,11 @@ These timings describe the tested workflows on a 10-core Apple M4 with 16 GiB RA
 
 ## Examples and analysis
 
+Start with the [detector selection](#choose-the-detector-in-an-example) in the first section of each detection script. The timing example compares implementations in one run. The warming example uses an analytical model with a fixed threshold and needs no detector.
+
 | Task | Walkthrough | MATLAB code |
 |---|---|---|
+| Choose a detector and reuse a baseline | [Quick start](examples/quick_start.md) | [quick_start.m](examples/quick_start.m) |
 | Detect both tails and plot events | [Tasmania](examples/an_example.md) | [an_example.m](examples/an_example.m) |
 | Compare the two versions | [Timing and validation](examples/mhw_efficiency.md) | [mhw_efficiency.m](examples/mhw_efficiency.m) |
 | Assign events across year boundaries | [Annual attribution](examples/annual_attribution.md) | [annual_attribution.m](examples/annual_attribution.m) |
@@ -125,6 +136,8 @@ These timings describe the tested workflows on a 10-core Apple M4 with 16 GiB RA
 | Compute EOFs of MHW days | [Annual days](examples/mhweof.md) | [mhweof.m](examples/mhweof.m) |
 | Compute EOFs of cumulative intensity | [Cumulative intensity](examples/mhweof_int.md) | [mhweof_int.m](examples/mhweof_int.m) |
 | Explore background warming | [Idealised pulses](examples/analytical_warming.md) | [analytical_warming.m](examples/analytical_warming.m) |
+
+The map sections use [M_Map](https://www.eoas.ubc.ca/~rich/map.html). Category maps also use cmocean. The category counts and some trend metrics use the Image Processing Toolbox. You can run the detection sections before installing these plotting and analysis dependencies.
 
 Use [event_line](event_line.m) for site plots, [composites](composites.m) for composites and [mhw_warming](mhw_warming.m) for idealised temperature pulses. [mean_and_trend](mean_and_trend.m) retains the historical aggregation method. Check the annual attribution rules before interpreting trends.
 

@@ -1,10 +1,26 @@
 # Four ways to assign marine heatwaves to calendar years
 
-Run [annual_attribution.m](annual_attribution.m) section by section in MATLAB. Add the root folder of [m_mhw1.0](https://github.com/ZijieZhaoMMHW/m_mhw1.0) to the MATLAB path first. The script reads the annual SST files from the toolbox’s data folder.
+Start MATLAB in the toolbox root and run the example section by section. The script reads the annual SST files from the toolbox’s data folder.
+
+Here we use pure MATLAB in [annual_attribution.m](annual_attribution.m). If you would like to use C++ MEX, run [build_mhw_mex](../README.md#build-and-verify-the-mex-version) once, comment out the `@detect` line and uncomment the `@detect_mex` line. The following steps are the same.
+
+```matlab
+addpath(pwd,fullfile(pwd,'examples'))
+detector = @detect;       % Pure MATLAB
+% detector = @detect_mex; % C++ MEX, up to eight threads
+```
 
 ## 1. Load SST and detect events
 
 The example uses daily NOAA OI SST V2 at grid point (1,2) off eastern Tasmania. It follows the toolbox’s [original example](../examples/an_example.m), with a fixed 1982–2005 climatology and continuous detection over 1993–2016. The same catalogue supplies all four annual summaries.
+
+After loading `sst` and `time` in section 1 of the script, we detect the events for the whole period.
+
+```matlab
+first_day = datenum(1993,1,1);
+last_day = datenum(2016,12,31);
+[MHW,~,~,mhw_ts] = detector(sst,time,datenum(1982,1,1),datenum(2005,12,31),first_day,last_day);
+```
 
 ## 2. Follow one event across New Year
 

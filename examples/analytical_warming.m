@@ -1,5 +1,6 @@
 %% Why can MHWs last longer with little change in mean peak intensity?
-% Add the m_mhw1.0 root folder to the MATLAB path first.
+% Add the m_mhw root folder to the MATLAB path first. Here we use
+% mhw_warming directly, so there is no need to choose a detector.
 % This example uses idealised daily SST anomalies, not observed SST.
 
 %% 1. Apply the same warming to three isolated pulses
@@ -25,17 +26,17 @@ result = mhw_warming(warming,threshold,width,mu,sigma);
 disp(result([1 end],:))
 
 %% 3. Compare peak intensity and duration
-fig = figure('Color','w','Position',[40 40 1300 820]);
+fig = figure('Color','w','Position',[40 40 1360 850]);
 blue = [0 .38 .65]; orange = [.85 .31 .08]; grey = [.32 .32 .32];
 levels = [0 warming(end)];
 colours = [blue;orange];
 degC = [char(176) 'C'];
 for k = 1:2
-    ax = subplot(2,2,k); hold on
+    ax = subplot('position',[.080+(k-1)*.495 .575 .404 .356]); hold on
     for i = 1:3
         t = day+125*(i-1);
         y = pulse(:,i)+levels(k);
-        plot(t,y,'Color',colours(k,:),'LineWidth',2.5)
+        plot(t,y,'Color',colours(k,:),'LineWidth',3)
         if days(k,i)>=5
             above = t(y>threshold);
             plot([above(1) above(end)],[threshold threshold], ...
@@ -45,15 +46,15 @@ for k = 1:2
         end
     end
     yline(threshold,'--','Threshold','LabelHorizontalAlignment','left', ...
-        'Color',grey,'LineWidth',1.6,'FontSize',16)
+        'Color',grey,'LineWidth',1.6,'FontSize',19)
     xlim([-60 310]); ylim([0 2.6])
     xticks([0 125 250]); xticklabels({'Pulse 1','Pulse 2','Pulse 3'})
     ylabel(['SST anomaly (' degC ')'])
-    set(ax,'Box','on','LineWidth',2,'FontSize',16,'FontWeight','bold')
+    set(ax,'Box','on','LineWidth',3,'TickDir','in','FontSize',19,'FontWeight','bold')
     if k==1
-        title('(a) Original background','FontSize',20,'FontWeight','bold')
+        title('(a) Original background','FontSize',25,'FontWeight','bold')
     else
-        title(sprintf('(b) Background +%.2f %s',levels(k),degC),'FontSize',20,'FontWeight','bold')
+        title(sprintf('(b) Background +%.2f %s',levels(k),degC),'FontSize',25,'FontWeight','bold')
     end
 end
 
@@ -61,17 +62,17 @@ metrics = {'Peak','Duration'};
 titles = {'(c) Mean event peak','(d) Mean duration'};
 units = {['Peak intensity (' degC ')'],'Duration (days)'};
 for k = 1:2
-    ax = subplot(2,2,k+2); hold on
-    plot(warming,result.(['Original' metrics{k}]),'--','Color',grey,'LineWidth',2.5)
+    ax = subplot('position',[.080+(k-1)*.495 .103 .404 .356]); hold on
+    plot(warming,result.(['Original' metrics{k}]),'--','Color',grey,'LineWidth',3)
     plot(warming,result.(metrics{k}),'-o','Color',colours(k,:), ...
-        'MarkerFaceColor',colours(k,:),'MarkerSize',6,'LineWidth',2.5)
+        'MarkerFaceColor',colours(k,:),'MarkerSize',6,'LineWidth',3)
     xlim([-0.025 1.025]*warming(end))
     limits = ylim;
     ylim(limits+[-0.08 0.02]*diff(limits))
     xlabel(['Background warming (' degC ')']); ylabel(units{k})
-    set(ax,'Box','on','LineWidth',2,'FontSize',16,'FontWeight','bold')
-    title(titles{k},'FontSize',20,'FontWeight','bold')
+    set(ax,'Box','on','LineWidth',3,'TickDir','in','FontSize',19,'FontWeight','bold')
+    title(titles{k},'FontSize',25,'FontWeight','bold')
     legend('Original events','All detected events','Location','northwest', ...
-        'FontSize',16,'Box','off')
+        'FontSize',18,'Box','off')
 end
 % Optional: exportgraphics(gcf,'analytical_warming.png','Resolution',300)

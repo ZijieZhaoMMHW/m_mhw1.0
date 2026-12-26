@@ -1,6 +1,9 @@
 function times = mhw_efficiency(includeMex,repeats)
 %MHW_EFFICIENCY Compare table and cell outputs using the Tasman SST example.
-% mhw_efficiency() runs pure MATLAB. mhw_efficiency(true) also tests C++.
+% mhw_efficiency() times detect and detectc in pure MATLAB.
+% Run build_mhw_mex once, then use mhw_efficiency(true) to include
+% detect_mex and detectc_mex in the same comparison.
+% The optional second argument sets the number of timed runs (default 5).
 if nargin<1, includeMex=false; end
 if nargin<2, repeats=5; end
 validateattributes(repeats,{'numeric'},{'scalar','positive','integer'});

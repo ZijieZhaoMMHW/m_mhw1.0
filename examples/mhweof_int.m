@@ -1,6 +1,11 @@
 %% An example performing EOF analysis on MHW cumulative intensity
 % Here we provide an example performing EOF analysis on MHW cumulative intensity
 
+% Here we use pure MATLAB by default. To use C++ MEX, run build_mhw_mex
+% once, comment out the first line below and uncomment the second one.
+detector = @detect;       % Pure MATLAB
+% detector = @detect_mex; % C++ MEX, up to eight threads
+
 %% 1. Loading data
 
 % Load NOAA OI SST V2 data
@@ -18,11 +23,11 @@ load(fullfile(fileparts(which('mhw_sample')),'data','lon_and_lat.mat'));
 % during 1982 to 2016 for climatologies and thresholds in 1982 to 2005.
 tic
 dates{3} = time(1);  % use the full record for the EOF analysis
-[MHW,mclim,m90,mhw_ts] = detect(sst_full,time,dates{:});
+[MHW,mclim,m90,mhw_ts] = detector(sst_full,time,dates{:});
 toc
 %% 3. Preparing EOF data
 % Inspired by Oliver et al. (2018), we aim to perform an EOF analysis on
-% annual mean MHW intensity
+% annual MHW cumulative intensity
 
 % Generating date matrix
 date_used=datevec(datenum(1982,1,1):datenum(2016,12,31));
@@ -83,29 +88,29 @@ sEOF1=sEOF1.*nanstd(PC1);
 PC1=PC1./nanstd(PC1);
 
 %% 5. EOF visualization
-figure('pos',[ 198    19   525   786]);
-subplot(2,1,1);
+figure('color','w','pos',[50 50 780 960]);
+subplot('position',[.120 .405 .72 .53]);
 m_proj('miller','lon',[nanmin(lon_used) nanmax(lon_used)],'lat',[nanmin(lat_used) nanmax(lat_used)]);
 m_pcolor(lon_used,lat_used,sEOF1');
 shading interp
 m_coast('patch',[0.7 0.7 0.7],'linewidth',2);
-m_grid('linewidth',2,'fontname','consolas');
+m_grid('xtick',148:2:154,'ytick',-44:2:-38,'linestyle','none',...
+    'linewidth',3,'fontsize',18,'tickdir','in','ticklen',0.015);
+set(findobj(gca,'type','text'),'fontweight','bold');
 colormap(m_colmap('blue'));
 caxis([-90 -10]);
-s=colorbar('fontname','consolas','fontsize',12);
-title(s,'^{o}C \cdot days','fontname','consolas');
-set(gca,'fontsize',12)
-title('EOF1: 61.38%','fontsize',16,'fontname','consolas');
+s=colorbar('position',[.808 .405 .03 .53],'fontsize',19,'fontweight','bold','linewidth',1.8);
+s.Label.String='^{o}C \cdot days';
+title(sprintf('EOF1: %.2f%%',100*Ds(1)),'fontsize',26,'fontweight','bold');
 
-subplot(2,1,2);
-plot(1:35,PC1,'r','linewidth',2);
-set(gca,'xtick',1:35,'xticklabels',1982:2016,'fontname','consolas','fontsize',12);
+subplot('position',[.13 .105 .805 .205]);
+plot(1:35,PC1,'color',[.80 .18 .10],'linewidth',3.5);
+set(gca,'xtick',[1:5:31 35],'xticklabels',[1982:5:2012 2016]);
 xlabel('Year','fontname','consolas');
 ylabel('PC1','fontname','consolas');
 xlim([1 35]);
-set(gca,'fontsize',12,'linewidth',2)
-xtickangle(90);
-title('PC1: 61.38%','fontsize',16,'fontname','consolas');
+set(gca,'fontsize',19,'fontweight','bold','linewidth',3,'box','on','tickdir','in');
+title(sprintf('PC1: %.2f%%',100*Ds(1)),'fontsize',26,'fontweight','bold');
 
 % Here we encounter the classical EOF issue, which leads to EOF and PC patterns
 % that are exactly the opposite of what you would normally expect to see.
@@ -113,26 +118,26 @@ title('PC1: 61.38%','fontsize',16,'fontname','consolas');
 % of EOF and PC, so changing the sign of EOF and PC at the same time will
 % not bother the reconstruction of original data. Here we do so.
 
-figure('pos',[ 198    19   525   786]);
-subplot(2,1,1);
+figure('color','w','pos',[50 50 780 960]);
+subplot('position',[.120 .405 .72 .53]);
 m_proj('miller','lon',[nanmin(lon_used) nanmax(lon_used)],'lat',[nanmin(lat_used) nanmax(lat_used)]);
 m_pcolor(lon_used,lat_used,-sEOF1');
 shading interp
 m_coast('patch',[0.7 0.7 0.7],'linewidth',2);
-m_grid('linewidth',2,'fontname','consolas');
+m_grid('xtick',148:2:154,'ytick',-44:2:-38,'linestyle','none',...
+    'linewidth',3,'fontsize',18,'tickdir','in','ticklen',0.015);
+set(findobj(gca,'type','text'),'fontweight','bold');
 colormap(m_colmap('jet'));
 caxis([10 90]);
-s=colorbar('fontname','consolas','fontsize',12);
-title(s,'^{o}C \cdot days','fontname','consolas');
-set(gca,'fontsize',12)
-title('EOF1: 61.38%','fontsize',16,'fontname','consolas');
+s=colorbar('position',[.808 .405 .03 .53],'fontsize',19,'fontweight','bold','linewidth',1.8);
+s.Label.String='^{o}C \cdot days';
+title(sprintf('EOF1: %.2f%%',100*Ds(1)),'fontsize',26,'fontweight','bold');
 
-subplot(2,1,2);
-plot(1:35,-PC1,'r','linewidth',2);
-set(gca,'xtick',1:35,'xticklabels',1982:2016,'fontname','consolas','fontsize',12);
+subplot('position',[.13 .105 .805 .205]);
+plot(1:35,-PC1,'color',[.80 .18 .10],'linewidth',3.5);
+set(gca,'xtick',[1:5:31 35],'xticklabels',[1982:5:2012 2016]);
 xlabel('Year','fontname','consolas');
 ylabel('PC1','fontname','consolas');
 xlim([1 35]);
-set(gca,'fontsize',12,'linewidth',2)
-xtickangle(90);
-title('PC1: 61.38%','fontsize',16,'fontname','consolas');
+set(gca,'fontsize',19,'fontweight','bold','linewidth',3,'box','on','tickdir','in');
+title(sprintf('PC1: %.2f%%',100*Ds(1)),'fontsize',26,'fontweight','bold');

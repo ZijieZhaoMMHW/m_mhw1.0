@@ -3,63 +3,65 @@ MHW Category Analysis
 
 In this template, we provide an example about some initial analysis of MHW category.
 
+Choosing the detection method
+-------------
+
+Firstly, let’s start MATLAB in the toolbox root. Here we use pure MATLAB in [category_analysis.m](category_analysis.m). If you would like to use C++ MEX, run [build_mhw_mex](../README.md#build-and-verify-the-mex-version) once, comment out the `@detect` line and uncomment the `@detect_mex` line. The following steps are the same.
+
+```matlab
+addpath(pwd,fullfile(pwd,'examples'))
+detector = @detect;       % Pure MATLAB
+% detector = @detect_mex; % C++ MEX, up to eight threads
+```
+
 Loading data
 -------------
 
-Firstly, let’s load NOAA OI SST data (Reynolds et al., 2007). Due to the limitation of file size in Github, these data are stored in folder [data](../data) for one year per file. We need to reconstruct these data into one combined dataset.
+Firstly, let’s load NOAA OI SST data (Reynolds et al., 2007). Due to the limitation of file size in GitHub, these data are stored in folder [data](../data) for one year per file. We need to reconstruct these data into one combined dataset.
 
-```
+```matlab
 [sst_full,time,dates] = mhw_sample();
 ```
 
 The `sst_full` contains SST in [147-155E, 45-37S] in resolution of 0.25 from 1982 to 2016.
 
-```
+```matlab
 size(sst_full); %size of data
 load(fullfile(fileparts(which('mhw_sample')),'data','lon_and_lat.mat'));
 datenum(2016,12,31)-datenum(1982,1,1)+1 % The temporal length is 35 years.
 ```
+
 Detecting MHWs
 -------------
-Here we detect MHWs during 1993-2016 based on climatologies during 1993-2005.
-```
+Here we detect MHWs during 1993-2016 based on climatologies during 1982-2005.
+
+```matlab
 tic
-[MHW,mclim,m90,mhw_ts,category_ts] = detect(sst_full,time,dates{:});
+[MHW,mclim,m90,mhw_ts,category_ts] = detector(sst_full,time,dates{:});
 toc
 ```
+
 The last column in the table `MHW` is just the category of the corresponding MHW event.
+
+```matlab
+MHW(1:5,end)
 ```
->> MHW(1:5,end)
 
-ans =
-
-  5×1 table
-
-    category
-    ________
-
-       1
-       1
-       1
-       1
-       1
-```
 Here we can see the first 5 MHW events are all assigned to category 1, which is 'moderate' MHW based on Hobday's definition ([Hobday et al., 2018](https://www.jstor.org/stable/26542662)).
 
 The output category_ts is the time series representation of MHW category.
-```
->> category_ts(1,1,datenum(1993,4,20)-datenum(1993,1,1)+1)
 
-ans =
-
-     1
+```matlab
+category_ts(1,1,datenum(1993,4,20)-datenum(1993,1,1)+1)
 ```
+
 Here we can see there is a category-1 MHW at Apr/20/1993 in x1 y1 location.
 
 Frequency of MHWs for each category
 -------------
-Here we do some initial analysis to get frequency of MHWs for each category.
-```
+Here we do some initial analysis to get frequency of MHWs for each category. Here we use `bwlabel` from the Image Processing Toolbox.
+
+```matlab
 MHW_loc=unique(MHW{:,8:9},'rows');
 freq_category=NaN(32,32,4); %lon - lat - category
 for x=1:size(MHW_loc,1)
@@ -75,7 +77,8 @@ end
 Mean annual MHW days for each category
 -------------
 Here we do some initial analysis to get mean annual MHW days for each category.
-```
+
+```matlab
 MHW_loc=unique(MHW{:,8:9},'rows');
 mhwday_category=NaN(32,32,4); %lon - lat - category
 ocean_index=~isnan(nanmean(category_ts,3));
@@ -89,32 +92,45 @@ end
 
 Visualization
 -------------
-Running this part requires cmocean toolbox ([Thyng et al., 2016](https://www.jstor.org/stable/24862699))
-```
+Running this part requires [M_Map](https://www.eoas.ubc.ca/~rich/map.html) and the cmocean toolbox ([Thyng et al., 2016](https://www.jstor.org/stable/24862699))
+
+```matlab
 load(fullfile(fileparts(which('mhw_sample')),'data','lon_and_lat.mat'));
+figure('color','w','pos',[50 50 1460 1060]);
 m_proj('miller','lon',[nanmin(lon_used) nanmax(lon_used)],'lat',[nanmin(lat_used) nanmax(lat_used)]);
 color_name={'deep','algae','matter','amp'};
 title_name={'Moderate','Strong','Severe','Extreme'};
 for i=1:4
-    subplot(2,4,i)
+    subplot('position',[.057+.236*(i-1) .609 .222 .343]);
     m_pcolor(lon_used,lat_used,(freq_category(:,:,i))');
     shading interp
     cmocean(color_name{i});
     m_coast('patch',[0.7 0.7 0.7],'linewidth',2);
-    m_grid('fontname','consolas','fontsize',8);
-    s=colorbar('fontsize',8,'fontname','consolas');
-    s.Label.String='/year';
-    title(['MHW frequency - ' title_name{i}],'fontname','consolas','fontsize',12);
+    yt=[];
+    if i==1, yt=[-44 -41 -38]; end
+    m_grid('xtick',[],'ytick',yt,'linestyle','none',...
+        'linewidth',3,'fontsize',18,'tickdir','in','ticklen',0.013);
+    set(findobj(gca,'type','text'),'fontweight','bold');
+    s=colorbar('southoutside','position',[.067+.236*(i-1) .579 .202 .016],...
+        'fontsize',17,'fontweight','bold','linewidth',1.8);
+    s.Label.String='Events/year';
+    title(['Frequency - ' title_name{i}],'fontsize',21,'fontweight','bold');
 
-    subplot(2,4,i+4)
+    subplot('position',[.057+.236*(i-1) .132 .222 .343]);
     m_pcolor(lon_used,lat_used,(mhwday_category(:,:,i))');
     shading interp
     cmocean(color_name{i});
     m_coast('patch',[0.7 0.7 0.7],'linewidth',2);
-    m_grid('fontname','consolas','fontsize',8);
-    s=colorbar('fontsize',8,'fontname','consolas');
-    s.Label.String='days/year';
-    title(['MHW days - ' title_name{i}],'fontname','consolas','fontsize',12);
+    yt=[];
+    if i==1, yt=[-44 -41 -38]; end
+    m_grid('xtick',[148 151 154],'ytick',yt,'linestyle','none',...
+        'linewidth',3,'fontsize',18,'tickdir','in','ticklen',0.013);
+    set(findobj(gca,'type','text'),'fontweight','bold');
+    s=colorbar('southoutside','position',[.067+.236*(i-1) .070 .202 .016],...
+        'fontsize',17,'fontweight','bold','linewidth',1.8);
+    s.Label.String='Days/year';
+    title(['MHW days - ' title_name{i}],'fontsize',21,'fontweight','bold');
 end
 ```
-![Image text](../store_figure/mhw_category.png)
+
+![Annual frequency and MHW days from moderate to extreme MHWs](../store_figure/mhw_category.png)

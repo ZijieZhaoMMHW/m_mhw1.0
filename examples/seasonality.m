@@ -1,6 +1,11 @@
 %% An example analysing seasonality of MHWs
 % Here we provide an example about seasonality of MHWs
 
+% Here we use pure MATLAB by default. To use C++ MEX, run build_mhw_mex
+% once, comment out the first line below and uncomment the second one.
+detector = @detect;       % Pure MATLAB
+% detector = @detect_mex; % C++ MEX, up to eight threads
+
 %% 1. Loading data
 
 % Load NOAA OI SST V2 data
@@ -11,13 +16,13 @@
 
 load(fullfile(fileparts(which('mhw_sample')),'data','lon_and_lat.mat'));
 
-%% 2. Detecting MHWs and MCSs
+%% 2. Detecting MHWs
 
 % Here we detect marine heatwaves off eastern Tasmania based on the
 % traditional definition of MHWs (Hobday et al. 2016). We detected MHWs
 % during 1993 to 2016 for climatologies and thresholds in 1982 to 2005.
 tic
-[MHW,mclim,m90,mhw_ts] = detect(sst_full,time,dates{:});
+[MHW,mclim,m90,mhw_ts] = detector(sst_full,time,dates{:});
 toc
 
 %% 3. Generating monthly and seasonal MHW metrics
@@ -65,28 +70,42 @@ mhwday_seas(repmat(land_index,1,1,4))=nan;
 % 1993-2016
 
 %% 4. Visualizing seasonal MHW metrics
+figure('color','w','pos',[50 50 1420 1000]);
 m_proj('miller','lon',[nanmin(lon_used(:)) nanmax(lon_used(:))],'lat',[nanmin(lat_used(:)) nanmax(lat_used(:))]);
 name_used={'SPR','SUM','AUT','WIN'};
 for i=1:4
-    subplot(2,4,i);
+    subplot('position',[.060+.236*(i-1) .595 .222 .355]);
     m_pcolor(lon_used,lat_used,(mhwday_seas(:,:,i))');
     shading interp
     m_coast('patch',[0.7 0.7 0.7]);
-    m_grid;
+    yt=[];
+    if i==1, yt=[-44 -41 -38]; end
+    m_grid('xtick',[],'ytick',yt,'linestyle','none',...
+        'linewidth',3,'fontsize',18,'tickdir','in','ticklen',0.013);
+    set(findobj(gca,'type','text'),'fontweight','bold');
     caxis([0 10]);
     colormap('jet');
-    s=colorbar('location','southoutside');
-    title(['MHW days/month-' name_used{i}]);
+    title(['MHW days/month - ' name_used{i}],'fontsize',23,'fontweight','bold');
 end
+s=colorbar('southoutside','position',[.25 .547 .55 .016],...
+    'fontsize',18,'fontweight','bold','linewidth',1.8);
+set(s,'ticks',0:1:10);
 
 for i=1:4
-    subplot(2,4,i+4);
+    subplot('position',[.060+.236*(i-1) .116 .222 .355]);
     m_pcolor(lon_used,lat_used,(mhwint_seas(:,:,i))');
     shading interp
     m_coast('patch',[0.7 0.7 0.7]);
-    m_grid;
+    yt=[];
+    if i==1, yt=[-44 -41 -38]; end
+    m_grid('xtick',[148 151 154],'ytick',yt,'linestyle','none',...
+        'linewidth',3,'fontsize',18,'tickdir','in','ticklen',0.013);
+    set(findobj(gca,'type','text'),'fontweight','bold');
     caxis([0 3]);
     colormap('jet');
-    s=colorbar('location','southoutside');
-    title(['MHW intensity (^{o}C)-' name_used{i}]);
+    title(['Intensity (^{o}C) - ' name_used{i}],'fontsize',23,'fontweight','bold');
 end
+
+s=colorbar('southoutside','position',[.25 .046 .55 .016],...
+    'fontsize',18,'fontweight','bold','linewidth',1.8);
+set(s,'ticks',0:.5:3);
