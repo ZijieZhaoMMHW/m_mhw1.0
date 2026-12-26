@@ -4,30 +4,32 @@ The benchmark measures wall time from opening one NetCDF file through obtaining 
 
 ## Observed results
 
-The full eight-thread `detect_mex` took 0.1818 seconds including NetCDF reading. It ran 4.72 times as fast as pure MATLAB and 35.54 times as fast as the public MATLAB reference. The full MEX and marine-extremes in m_mhw mode had slightly overlapping ranges. Switching from the default Type 5 to Type 7 changes the percentile interpolation. The comparison operators remain inclusive.
+The full eight-thread `detect_mex` took 0.1818 seconds including NetCDF reading. It ran 4.72 times as fast as pure MATLAB and 35.54 times as fast as the public MATLAB reference. The full MEX and [marine-extremes](https://github.com/Radianjayjay/marine-extremes) in m_mhw mode had slightly overlapping ranges. Switching from the default Type 5 to Type 7 changes the percentile interpolation. The comparison operators remain inclusive.
 
 | Configuration | Median (s) | Range (s) | Events |
 |---|---:|---:|---:|
-| marine-extremes standard 8T | 0.1605 | 0.1552 – 0.1690 | 70,777 |
+| [marine-extremes](https://github.com/Radianjayjay/marine-extremes) standard 8T | 0.1605 | 0.1552 – 0.1690 | 70,777 |
 | **m_mhw-dev `detectc_mex` 8T** | **0.1812** | 0.1509 – 0.1996 | 70,097 |
 | **m_mhw-dev `detect_mex` 8T** | **0.1818** | 0.1622 – 0.1869 | 70,097 |
 | **m_mhw-dev `detect_mex` (percentile=python) 8T** | **0.1944** | 0.1870 – 0.2078 | 70,777 |
-| marine-extremes m_mhw 8T | 0.1948 | 0.1867 – 0.2011 | 70,097 |
-| marine-extremes standard 1T | 0.3702 | 0.3692 – 0.3714 | 70,777 |
-| heatwave3 8T | 0.4367 | 0.4304 – 0.5047 | 70,768 |
-| marine-extremes m_mhw 1T | 0.4814 | 0.4259 – 0.4994 | 70,097 |
+| [marine-extremes](https://github.com/Radianjayjay/marine-extremes) m_mhw 8T | 0.1948 | 0.1867 – 0.2011 | 70,097 |
+| [marine-extremes](https://github.com/Radianjayjay/marine-extremes) standard 1T | 0.3702 | 0.3692 – 0.3714 | 70,777 |
+| [heatwave3](https://github.com/robwschlegel/heatwave3) 8T | 0.4367 | 0.4304 – 0.5047 | 70,768 |
+| [marine-extremes](https://github.com/Radianjayjay/marine-extremes) m_mhw 1T | 0.4814 | 0.4259 – 0.4994 | 70,097 |
 | **m_mhw-dev `detect`** | **0.8587** | 0.8558 – 0.9341 | 70,097 |
 | **m_mhw-dev `detectc`** | **0.9296** | 0.8583 – 0.9902 | 70,097 |
 | **m_mhw-dev `detect` (percentile=python)** | **1.0558** | 1.0395 – 1.2275 | 70,777 |
-| heatwave3 1T | 2.2811 | 2.2547 – 2.2876 | 70,768 |
-| m_mhw1.0 detectc | 5.9408 | 5.8858 – 6.3153 | 70,097 |
-| m_mhw1.0 detect | 6.4628 | 5.8994 – 7.5361 | 70,097 |
-| Oliver marineHeatWaves | 128.8643 | 87.3461 – 154.0438 | 70,777 |
-| heatwaveR | 131.2070 | 124.5580 – 140.7730 | 70,768 |
+| [heatwave3](https://github.com/robwschlegel/heatwave3) 1T | 2.2811 | 2.2547 – 2.2876 | 70,768 |
+| [m_mhw1.0](https://github.com/ZijieZhaoMMHW/m_mhw1.0/tree/1341beb7f2a9fc1dbb9c0b2977a9c21be27ecd9c) detectc | 5.9408 | 5.8858 – 6.3153 | 70,097 |
+| [m_mhw1.0](https://github.com/ZijieZhaoMMHW/m_mhw1.0/tree/1341beb7f2a9fc1dbb9c0b2977a9c21be27ecd9c) detect | 6.4628 | 5.8994 – 7.5361 | 70,097 |
+| Oliver [marineHeatWaves](https://github.com/ecjoliver/marineHeatWaves) | 128.8643 | 87.3461 – 154.0438 | 70,777 |
+| [heatwaveR](https://github.com/robwschlegel/heatwaveR) | 131.2070 | 124.5580 – 140.7730 | 70,768 |
 
 Some Oliver runs overlapped development builds and validation. The same script took 87.00 s when run separately. See the [independent Python and R checks](#python-and-r-diagnostics) for the effect of the time array and a breakdown of the runtime.
 
 The complete table covers [16 configurations](results/summary.csv) and [48 trials](results/runs.csv). See the [same-cell event comparison](results/event_overlap.csv) and [all six MATLAB outputs](results/full_outputs.csv). For each of 12 combinations of mode, output layout and percentile, pure MATLAB and full MEX agreed exactly across all outputs on this system. Default settings recovered all 70,097 warm events and 34,414 cold events in the example. With Type 7, all 70,777 warm events agreed with Oliver's module in cell, start, end and category. Computed peak intensities differed by at most 2 × 10⁻¹⁴ °C.
+
+To plot the selected configurations shown in the [toolbox README](../../README.md), run [plot_performance.m](scripts/plot_performance.m) in MATLAB. It reads [summary.csv](results/summary.csv) and saves the [figure](../../store_figure/netcdf_performance.png).
 
 ## Input
 
@@ -81,19 +83,19 @@ The following checks used the same file and the same event settings as the main 
 
 | Full grid, 941 ocean cells | Seconds | Events |
 |---|---:|---:|
-| [Oliver, ordinary integer time array](results/diagnostics/oliver_ndarray.csv) | 77.086 | 70,777 |
-| [Oliver, original time input](results/diagnostics/oliver_isolated.csv) | 86.996 | 70,777 |
-| [heatwaveR with categories](results/diagnostics/R_full_times.csv) | 131.560 | 70,768 |
+| Oliver's [marineHeatWaves](https://github.com/ecjoliver/marineHeatWaves), [ordinary integer time array](results/diagnostics/oliver_ndarray.csv) | 77.086 | 70,777 |
+| Oliver's [marineHeatWaves](https://github.com/ecjoliver/marineHeatWaves), [original time input](results/diagnostics/oliver_isolated.csv) | 86.996 | 70,777 |
+| [heatwaveR](https://github.com/robwschlegel/heatwaveR), [with categories](results/diagnostics/R_full_times.csv) | 131.560 | 70,768 |
 
-**Oliver's marineHeatWaves.** The [NetCDF time coordinate](results/diagnostics/python_input.csv) was a NumPy masked array with zero masked dates. After checking this, we passed `np.asarray(t, dtype=np.int64)` for time and kept the original SST mask handling. All 70,777 exported rows were identical, including cell, dates, duration, peak and category. In 57 events that peaked and ended on the final day, the original module returned a nonfinite decline rate. We excluded that field from the comparison.
+**Oliver's [marineHeatWaves](https://github.com/ecjoliver/marineHeatWaves).** The [NetCDF time coordinate](results/diagnostics/python_input.csv) was a NumPy masked array with zero masked dates. After checking this, we passed `np.asarray(t, dtype=np.int64)` for time and kept the original SST mask handling. All 70,777 exported rows were identical, including cell, dates, duration, peak and category. In 57 events that peaked and ended on the final day, the original module returned a nonfinite decline rate. We excluded that field from the comparison.
 
 In a [paired sample of 48 cells](results/diagnostics/python_phases.csv), processing the same two calendars at every cell took 3.202 of 4.429 s (72.3%) with the original input. Climatology and thresholds took 0.992 s and event identification and statistics took 0.232 s. The integer array reduced the sample total to 3.449 s. These measurements used six timers in an in-memory copy of the function. The full-grid checks used the unmodified module.
 
-**heatwaveR.** Reading and finding ocean cells took 0.073 s, preparing and subsetting the series took 0.779 s, `ts2clm` took 75.166 s and `detect_event` with categories took 55.528 s. The exported catalogue matched the original run byte for byte.
+**[heatwaveR](https://github.com/robwschlegel/heatwaveR).** Reading and finding ocean cells took 0.073 s, preparing and subsetting the series took 0.779 s, `ts2clm` took 75.166 s and `detect_event` with categories took 55.528 s. The exported catalogue matched the original run byte for byte.
 
 Two separate tests alternated the order of calls across 48 cells. In the [classification test](results/diagnostics/R_category_AB.csv), reusing the same climatology and disabling categories reduced detection time from 2.946 to 2.600 s. In the [interface comparison](results/diagnostics/R_paths.csv), the classic path (1) took 6.413 s. Time series preparation, table reshaping and event processing in `make_whole_fast`, `clim_spread` and `proto_event` accounted for 5.328 s. The `clim_calc_cpp` step took 0.106 s. These nested timings are included in the total.
 
-Path 3 used heatwaveR's `ts2clm3`, `detect_event3` and `category` and took 4.749 s. All 3,594 events matched path 1 by cell, dates and category. Peak intensity differences were at most 1.1 × 10⁻¹⁴ °C. Both paths exclude the common input read and initial data frame construction. This sample comparison is separate from the heatwave3 grid benchmark.
+Path 3 used heatwaveR's `ts2clm3`, `detect_event3` and `category` and took 4.749 s. All 3,594 events matched path 1 by cell, dates and category. Peak intensity differences were at most 1.1 × 10⁻¹⁴ °C. Both paths exclude the common input read and initial data frame construction. This sample comparison is separate from the [heatwave3](https://github.com/robwschlegel/heatwave3) grid benchmark.
 
 ### Reproduce the diagnostics
 
