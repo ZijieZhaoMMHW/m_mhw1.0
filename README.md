@@ -1,6 +1,13 @@
 # m_mhw
 
 > *This update to `m_mhw` was largely inspired by [heatwave3](https://github.com/robwschlegel/heatwave3) ([@robwschlegel](https://github.com/robwschlegel)) and [marine-extremes](https://github.com/Radianjayjay/marine-extremes) ([@Radianjayjay](https://github.com/Radianjayjay)). Thanks!!!*
+>
+> **What’s new in `m_mhw`?**
+>
+> - We sped up the **pure MATLAB** functions and added [**C++ MEX** versions](#choose-a-version) with [1 to 8 threads](#choosing-the-number-of-threads) (default 8).
+> - Both versions support [MATLAB and Python percentiles](#percentile-options). We can now [detect MHWs and MCSs in one call](docs/detection.md#shared-baseline-and-joint-detection) and reuse the climatology and thresholds.
+> - Only need `mhw_ts`? Use [**`detects`** or **`detects_mex`**](#daily-intensity-without-an-event-table) to return daily intensity without computing event statistics.
+> - In our [global OISST example on UCI HPC3](#global-marine-heatwave-detection-on-uci-hpc3), **`detect_mex`** processed **42 years of daily SST in 95.93 s** on 64 CPUs using prepared spatial blocks.
 
 Detect marine heatwaves (MHWs) and marine cold spells (MCSs) in daily temperature records, from one site to a spatial grid. Both versions use the same calendar, event definitions and output formats.
 
@@ -13,8 +20,6 @@ Here we detected **70,097 MHWs** with **`detect_mex`** in **0.5515 s on one thre
 We timed all methods on the same 941 ocean cells on an Apple M4. Percentile rules, thread counts and file outputs vary. Some of Oliver’s runs overlapped other work. See the [timings and event comparisons](#performance-and-accuracy) and [independent Python and R checks](#independent-checks-on-python-and-r).
 
 [marine-extremes](https://github.com/Radianjayjay/marine-extremes) · [heatwave3](https://github.com/robwschlegel/heatwave3) · [m_mhw1.0](https://github.com/ZijieZhaoMMHW/m_mhw1.0/tree/1341beb7f2a9fc1dbb9c0b2977a9c21be27ecd9c) · [marineHeatWaves](https://github.com/ecjoliver/marineHeatWaves) · [heatwaveR](https://github.com/robwschlegel/heatwaveR)
-
-How long does it take to detect MHWs in the global ocean? Have a look at our [global OISST example on UCI HPC3](#global-marine-heatwave-detection-on-uci-hpc3).
 
 ## Choose a version
 
