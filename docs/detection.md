@@ -81,7 +81,7 @@ build_mhw_mex
 test_mhw(true)
 ```
 
-On Intel MATLAB for macOS, including R2020a under Rosetta, Apple Command Line Tools can compile directly with `build_mhw_mex('clang')`. Rebuild on each target platform. The generated file lives in private/ and is excluded from version control. Rebuild after updating from the earlier quantile-only implementation. The new binary is named `mhw_engine_mex` and the old `mhw_quantile_mex` binary is ignored.
+On Intel MATLAB for macOS, including R2020a under Rosetta, Apple Command Line Tools can compile directly with `build_mhw_mex('clang')`. Rebuild on each target platform. The generated `mhw_engine_mex` binary lives in `private/` and is excluded from version control. Rebuild it whenever the C++ source changes.
 
 ### Native execution
 

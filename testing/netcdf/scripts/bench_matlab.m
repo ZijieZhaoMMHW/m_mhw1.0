@@ -1,8 +1,8 @@
-function bench_matlab(nc,dest,dev,legacy,prior,runs)
+function bench_matlab(nc,dest,dev,legacy,runs)
 %BENCH_MATLAB Time a single native event output from the same NetCDF.
 % Use absolute paths. legacy is the public checkout at 1341beb.
 if ~exist(dest,'dir'), mkdir(dest); end
-if nargin<6, runs=3; end
+if nargin<5, runs=3; end
 saved=path; restore=onCleanup(@()path(saved)); %#ok<NASGU>
 % Copy the original code under two unambiguous function names. No algorithm changes.
 shadow = tempname(dest);
@@ -14,32 +14,15 @@ for name={'detect','detectc'}
     f=fopen(fullfile(shadow,['legacy_' key '.m']),'w');
     assert(f>=0); fprintf(f,'%s',src); fclose(f);
 end
-% Keep the previous, quantile-only MEX and its private helpers isolated.
-% Rename the entry points and helper to avoid MATLAB name caching.
-priorShadow=fullfile(shadow,'previous');
-mkdir(priorShadow);
-mkdir(fullfile(priorShadow,'private'));
-for name={'detect_mex','detectc_mex'}
-    key=name{1};
-    src=fileread(fullfile(prior,[key '.m']));
-    src=regexprep(src,['(=\s*)' key '\('],['$1prior_' key '('],'once');
-    src=strrep(src,'mhw_detect_core(','prior_mhw_detect_core(');
-    f=fopen(fullfile(priorShadow,['prior_' key '.m']),'w');
-    assert(f>=0); fprintf(f,'%s',src); fclose(f);
-end
-core=fileread(fullfile(prior,'private','mhw_detect_core.m'));
-f=fopen(fullfile(priorShadow,'private','prior_mhw_detect_core.m'),'w');
-assert(f>=0);fprintf(f,'%s',strrep(core,'mhw_detect_core(','prior_mhw_detect_core(')); fclose(f);
-copyfile(fullfile(prior,'private',['mhw_quantile_mex.' mexext]),fullfile(priorShadow,'private'));
-addpath(shadow,priorShadow,dev,'-begin');
+addpath(shadow,dev,'-begin');
 assert(strcmp(which('detect'),fullfile(dev,'detect.m')));
 assert(strcmp(which('detectc'),fullfile(dev,'detectc.m')));
 assert(strcmp(which('detect_mex'),fullfile(dev,'detect_mex.m')));
-assert(strcmp(which('prior_detect_mex'),fullfile(priorShadow,'prior_detect_mex.m')));
+assert(strcmp(which('detectc_mex'),fullfile(dev,'detectc_mex.m')));
 fprintf('MATLAB %s %s. Default computational threads: %d\n',version,computer,maxNumCompThreads);
 dates={datenum(1982,1,1),datenum(2005,12,31),datenum(1993,1,1),datenum(2016,12,31)};
-ids={'old','oldc','pure','purec','part8','part8c','mex8','mex8c','pure7','mex7'};
-fns={@legacy_detect,@legacy_detectc,@detect,@detectc,@prior_detect_mex,@prior_detectc_mex,@detect_mex,@detectc_mex,@detect,@detect_mex};
+ids={'old','oldc','pure','purec','mex8','mex8c','pure7','mex7'};
+fns={@legacy_detect,@legacy_detectc,@detect,@detectc,@detect_mex,@detectc_mex,@detect,@detect_mex};
 options=repmat({{}},1,numel(ids));
 options{end}={'percentile','python'}; options{end-1}=options{end};
 [a,t]=loadnc(nc);

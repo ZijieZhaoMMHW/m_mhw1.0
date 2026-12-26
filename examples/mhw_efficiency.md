@@ -37,4 +37,4 @@ Expected counts are 70,097 warm events and 34,414 cold spells. The shared calcul
 
 ## NetCDF comparison
 
-The [same-file benchmark](../testing/netcdf/README.md) measures reading SST through producing events. The in-memory example above also produces daily fields. Its timer excludes file I/O. For historical context, [these earlier timings](../testing/tasman_benchmark.csv) were recorded with the **quantile-only** MEX at commit `8a1d32c`.
+The [same-file benchmark](../testing/netcdf/README.md) measures reading SST through producing events. The in-memory example above also produces daily fields. Its timer excludes file I/O. See the [ranked NetCDF results](../testing/netcdf/results/summary.csv) for event-only timings and the [earlier in-memory results](../testing/tasman_benchmark.csv) for the two pure MATLAB functions.

@@ -1,29 +1,33 @@
 # Same-file comparison on Tasmanian SST
 
-The benchmark measures wall time from opening one NetCDF file through obtaining the native event catalogue. Each configuration runs three times after warm-up and recomputes its own climatology. The questions are how the complete MEX compares with the previous quantile-only module and how closely the different detection conventions agree.
+The benchmark measures wall time from opening one NetCDF file through obtaining the native event catalogue. Each configuration runs three times after warm-up and recomputes its own climatology. The table ranks all 16 configurations from fastest to slowest by median wall time.
 
 ## Observed results
 
-The full eight-thread `detect_mex` took 0.1818 seconds including NetCDF reading. Its median was 3.34 times faster than the quantile-only MEX, 4.72 times faster than pure MATLAB and 35.54 times faster than the public reference. The full MEX and marine-extremes in m_mhw mode had slightly overlapping ranges. Switching from the default Type 5 to Type 7 changes the percentile interpolation. The comparison operators remain inclusive.
+The full eight-thread `detect_mex` took 0.1818 seconds including NetCDF reading. It ran 4.72 times as fast as pure MATLAB and 35.54 times as fast as the public MATLAB reference. The full MEX and marine-extremes in m_mhw mode had slightly overlapping ranges. Switching from the default Type 5 to Type 7 changes the percentile interpolation. The comparison operators remain inclusive.
 
 | Configuration | Median (s) | Range (s) | Events |
 |---|---:|---:|---:|
-| m_mhw1.0 detect | 6.4628 | 5.8994 – 7.5361 | 70,097 |
-| m_mhw-dev detect | 0.8587 | 0.8558 – 0.9341 | 70,097 |
-| m_mhw-dev 8a1d32c detect_mex | 0.6076 | 0.5479 – 0.6636 | 70,097 |
-| m_mhw-dev detect_mex | 0.1818 | 0.1622 – 0.1869 | 70,097 |
-| m_mhw-dev detectc_mex | 0.1812 | 0.1509 – 0.1996 | 70,097 |
-| m_mhw-dev detect (percentile=python) | 1.0558 | 1.0395 – 1.2275 | 70,777 |
-| m_mhw-dev detect_mex (percentile=python) | 0.1944 | 0.1870 – 0.2078 | 70,777 |
-| marine-extremes m_mhw 8T | 0.1948 | 0.1867 – 0.2011 | 70,097 |
 | marine-extremes standard 8T | 0.1605 | 0.1552 – 0.1690 | 70,777 |
+| m_mhw-dev detectc_mex 8T | 0.1812 | 0.1509 – 0.1996 | 70,097 |
+| m_mhw-dev detect_mex 8T | 0.1818 | 0.1622 – 0.1869 | 70,097 |
+| m_mhw-dev detect_mex (percentile=python) 8T | 0.1944 | 0.1870 – 0.2078 | 70,777 |
+| marine-extremes m_mhw 8T | 0.1948 | 0.1867 – 0.2011 | 70,097 |
+| marine-extremes standard 1T | 0.3702 | 0.3692 – 0.3714 | 70,777 |
 | heatwave3 8T | 0.4367 | 0.4304 – 0.5047 | 70,768 |
-| heatwaveR | 131.2070 | 124.5580 – 140.7730 | 70,768 |
+| marine-extremes m_mhw 1T | 0.4814 | 0.4259 – 0.4994 | 70,097 |
+| m_mhw-dev detect | 0.8587 | 0.8558 – 0.9341 | 70,097 |
+| m_mhw-dev detectc | 0.9296 | 0.8583 – 0.9902 | 70,097 |
+| m_mhw-dev detect (percentile=python) | 1.0558 | 1.0395 – 1.2275 | 70,777 |
+| heatwave3 1T | 2.2811 | 2.2547 – 2.2876 | 70,768 |
+| m_mhw1.0 detectc | 5.9408 | 5.8858 – 6.3153 | 70,097 |
+| m_mhw1.0 detect | 6.4628 | 5.8994 – 7.5361 | 70,097 |
 | Oliver marineHeatWaves | 128.8643 | 87.3461 – 154.0438 | 70,777 |
+| heatwaveR | 131.2070 | 124.5580 – 140.7730 | 70,768 |
 
 Some Oliver runs overlapped development builds and validation. The same script took 87.00 s when run separately. See the [independent Python and R checks](#python-and-r-diagnostics) for the effect of the time array and a breakdown of the runtime.
 
-The complete table covers [18 configurations](results/summary.csv) and [54 trials](results/runs.csv). See the [same-cell event comparison](results/event_overlap.csv) and [all six MATLAB outputs](results/full_outputs.csv). For each of 12 combinations of mode, output layout and percentile, pure MATLAB and full MEX agreed exactly across all outputs on this system. Default settings recovered all 70,097 warm events and 34,414 cold events in the example. With Type 7, all 70,777 warm events agreed with Oliver's module in cell, start, end and category. Computed peak intensities differed by at most 2 × 10⁻¹⁴ °C.
+The complete table covers [16 configurations](results/summary.csv) and [48 trials](results/runs.csv). See the [same-cell event comparison](results/event_overlap.csv) and [all six MATLAB outputs](results/full_outputs.csv). For each of 12 combinations of mode, output layout and percentile, pure MATLAB and full MEX agreed exactly across all outputs on this system. Default settings recovered all 70,097 warm events and 34,414 cold events in the example. With Type 7, all 70,777 warm events agreed with Oliver's module in cell, start, end and category. Computed peak intensities differed by at most 2 × 10⁻¹⁴ °C.
 
 ## Input
 
@@ -33,7 +37,7 @@ Daily data span 1982–2016 with 12,784 days and a 32 × 32 grid of which 941 ce
 
 ## Reproduction
 
-Use separate checkout directories for the current detector, [the public reference](https://github.com/ZijieZhaoMMHW/m_mhw1.0/tree/1341beb7f2a9fc1dbb9c0b2977a9c21be27ecd9c) and the earlier quantile-only detector at `8a1d32c93775b25eddbfa7d693c28c09f7b9c96a`. Build both MEX targets in their respective roots with `build_mhw_mex` before measuring. This run used `build_mhw_mex('clang')` on Intel MATLAB for macOS. From the benchmark directory run the following commands using a new working directory.
+Use separate checkout directories for the current detector and [the public reference](https://github.com/ZijieZhaoMMHW/m_mhw1.0/tree/1341beb7f2a9fc1dbb9c0b2977a9c21be27ecd9c). In the current detector directory, run `build_mhw_mex` once before measuring. This run used `build_mhw_mex('clang')` on Intel MATLAB for macOS. From the benchmark directory run the following commands using a new working directory.
 
 ```sh
 mkdir -p run
@@ -53,11 +57,10 @@ Use absolute paths in MATLAB. `bench_matlab` makes local copies of the old entry
 ```matlab
 root = pwd;
 dev = fileparts(fileparts(root));
-prior = '/path/to/checkout-8a1d32c';
 legacy = '/path/to/checkout-1341beb';
 addpath(dev,fullfile(root,'scripts'));
 nc = fullfile(root,'run','tasman.nc');
-bench_matlab(nc,fullfile(root,'run'),dev,legacy,prior,3);
+bench_matlab(nc,fullfile(root,'run'),dev,legacy,3);
 validate_netcdf(nc,fullfile(root,'reproduced'),dev);
 addpath(fullfile(dev,'testing'));
 validate_type7(nc,fullfile(root,'reproduced'));
@@ -74,12 +77,12 @@ For [all four comparisons](results/type7_legacy.csv), the event catalogue, clima
 
 ## Python and R diagnostics
 
-The following checks used the same file and the same event settings as the main benchmark. Each full-grid check ran once, separately from the 54 timed trials. These timings are excluded from the medians above.
+The following checks used the same file and the same event settings as the main benchmark. Each full-grid check ran once, separately from the 48 timed trials. These timings are excluded from the medians above.
 
 | Full grid, 941 ocean cells | Seconds | Events |
 |---|---:|---:|
-| [Oliver, original time input](results/diagnostics/oliver_isolated.csv) | 86.996 | 70,777 |
 | [Oliver, ordinary integer time array](results/diagnostics/oliver_ndarray.csv) | 77.086 | 70,777 |
+| [Oliver, original time input](results/diagnostics/oliver_isolated.csv) | 86.996 | 70,777 |
 | [heatwaveR with categories](results/diagnostics/R_full_times.csv) | 131.560 | 70,768 |
 
 **Oliver's marineHeatWaves.** The [NetCDF time coordinate](results/diagnostics/python_input.csv) was a NumPy masked array with zero masked dates. After checking this, we passed `np.asarray(t, dtype=np.int64)` for time and kept the original SST mask handling. All 70,777 exported rows were identical, including cell, dates, duration, peak and category. In 57 events that peaked and ended on the final day, the original module returned a nonfinite decline rate. We excluded that field from the comparison.
@@ -107,7 +110,7 @@ Rscript --vanilla scripts/r_paths.R run/tasman.nc diagnostics
 
 ## Measurement and validation
 
-- The MATLAB event-only timers include `ncread` for temperature and time. The original public release builds daily grids internally. `part8` and `part8c` use the prior Type 5 quantile MEX. `mex8` and `mex8c` use the full detector. The suffix `c` indicates cell layout. `pure7` and `mex7` switch to Type 7. The relative cost of the file read can be assessed from `read_s` and the median per-run difference `median_detection_s`.
+- The MATLAB event-only timers include `ncread` for temperature and time. The original public release builds daily grids internally. `mex8` and `mex8c` use the full detector. The suffix `c` indicates cell layout. `pure7` and `mex7` switch to Type 7. The relative cost of the file read can be assessed from `read_s` and the median per-run difference `median_detection_s`.
 - [marine-extremes](https://github.com/Radianjayjay/marine-extremes) 0.2.4 uses the event catalogue only with `compat='standard'` or `compat='m_mhw'` and a separate process per Rayon thread count. [heatwave3](https://github.com/robwschlegel/heatwave3) 1.6.4 runs `ts2clm3` then `detect_event3` through the Python interface. This includes writing the climatology and event NetCDF files with compression off. Optional pandas conversion is timed separately as `pandas_extra_s`.
 - [heatwaveR](https://github.com/robwschlegel/heatwaveR/tree/e0ae30dc48f3eee1e25190e97916a2223126f714) 1.0.0 uses sequential `ts2clm` and `detect_event(categories=TRUE)`. [Oliver's original module](https://github.com/ecjoliver/marineHeatWaves/blob/d7292bf08ade0af213fa760b0d7e4adfe5f52894/marineHeatWaves.py) runs once per wet cell with `alternateClimatology` retaining five available shoulder days. A warning occurred in the original decline-rate calculation. Decline rates are outside the comparisons.
 - All packages retain native calendar and interpolation rules, with optional rounding disabled in the heatwave packages. MATLAB Type 5 and Type 7 both retain inclusive comparisons. A matching event has the same cell, start and end. Event and grid-day Jaccard percentages are intersection divided by union. Peak and category differences are evaluated only on matching events. Matching on this input does not imply universal equivalence.

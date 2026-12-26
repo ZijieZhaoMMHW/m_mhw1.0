@@ -12,7 +12,6 @@ labels={
  'old':'m_mhw1.0 detect', 'oldc':'m_mhw1.0 detectc',
  'pure':'m_mhw-dev detect', 'purec':'m_mhw-dev detectc',
  'mex8':'m_mhw-dev detect_mex', 'mex8c':'m_mhw-dev detectc_mex',
- 'part8':'m_mhw-dev 8a1d32c detect_mex', 'part8c':'m_mhw-dev 8a1d32c detectc_mex',
  'mex7':'m_mhw-dev detect_mex (percentile=python)',
  'pure7':'m_mhw-dev detect (percentile=python)',
  'mx_standard_1':'marine-extremes standard 1T','mx_standard_8':'marine-extremes standard 8T',
@@ -23,8 +22,7 @@ runs=pd.concat([pd.read_csv(p) for p in sorted(src.glob('*_times.csv'))],ignore_
 assert set(runs.method)==set(labels),set(labels).symmetric_difference(runs.method)
 assert runs.groupby('method').run.apply(lambda g:sorted(g)==[1,2,3]).all()
 assert runs.groupby('method').events.nunique().eq(1).all()
-assert runs[runs.method.isin(['old','oldc','pure','purec','part8','part8c','mex8','mex8c'])].equal_all_10_to_old.eq(1).all()
-runs.sort_values(['method','run']).to_csv(dest/'runs.csv',index=False)
+assert runs[runs.method.isin(['old','oldc','pure','purec','mex8','mex8c'])].equal_all_10_to_old.eq(1).all()
 summary=runs.groupby('method').agg(median_s=('seconds','median'),min_s=('seconds','min'),
  max_s=('seconds','max'),runs=('seconds','size'),events=('events','first'),
  median_read_s=('read_s','median'),median_clim_s=('clim_s','median'),
@@ -65,11 +63,14 @@ events,masks={},{}
 for method in labels:
     events[method],masks[method]=catalog(method)
 for a,b in [('mx_standard_1','mx_standard_8'),('mx_m_mhw_1','mx_m_mhw_8'),('hw3_1','hw3_8'),
-            ('part8','old'),('part8c','old'),('mex7','pure7'),('pure','old'),('purec','old'),('mex8','old'),('mex8c','old'),('oldc','old')]:
+            ('mex7','pure7'),('pure','old'),('purec','old'),('mex8','old'),('mex8c','old'),('oldc','old')]:
     pd.testing.assert_frame_equal(events[a],events[b],check_exact=True)
 summary[['event_grid_days','sites_with_events']]=summary[['event_grid_days','sites_with_events']].astype(int)
-summary.sort_values('median_s').to_csv(dest/'summary.csv',float_format='%.10g')
-print(summary[['median_s','min_s','max_s','events','event_grid_days']].sort_values('median_s'))
+summary = summary.sort_values('median_s', kind='stable')
+summary.to_csv(dest/'summary.csv',float_format='%.10g')
+# Keep trial numbers in order within each group of three runs.
+runs.sort_values('run').set_index('method').loc[summary.index].to_csv(dest/'runs.csv')
+print(summary[['median_s','min_s','max_s','events','event_grid_days']])
 popcnt=np.unpackbits(np.arange(256,dtype='uint8')[:,None],axis=1).sum(axis=1)
 def compare(m,ref):
     a,b=events[m],events[ref]
@@ -87,7 +88,7 @@ def compare(m,ref):
         categories_compared=int((match.category_a.notna()&match.category_b.notna()).sum()),
         categories_equal=int((match.category_a==match.category_b).sum()))
 pairs=[(m,ref) for ref in ('old','oliver') for m in labels]
-pairs.extend([('hw3_8','heatwaveR'),('mex8','part8'),('mex8','mx_m_mhw_8'),('mx_standard_8','pure7'),('mx_m_mhw_8','mx_standard_8')])
+pairs.extend([('hw3_8','heatwaveR'),('mex8','mx_m_mhw_8'),('mx_standard_8','pure7'),('mx_m_mhw_8','mx_standard_8')])
 overlap=pd.DataFrame([compare(m,ref) for m,ref in pairs])
 overlap.to_csv(dest/'event_overlap.csv',index=False,float_format='%.12g')
 print(overlap[['method','reference','exact_site_start_end','only_method','only_reference','peak_max_abs_delta_C','categories_equal']].to_string(index=False))

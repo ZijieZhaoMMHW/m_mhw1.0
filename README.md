@@ -40,7 +40,7 @@ assert(isequaln(E,MHW))
 test_mhw(true)
 ```
 
-The C++ module computes the climatology, thresholds, circular smoothing, run detection, gap merging, statistics, categories and optional daily grids. MATLAB handles input checks, calendar conversion and public output formats. Use double baseline data and probabilities. Rebuild the MEX after upgrading from the quantile-only version.
+The C++ module computes the climatology, thresholds, circular smoothing, run detection, gap merging, statistics, categories and optional daily grids. MATLAB handles input checks, calendar conversion and public output formats. Use double baseline data and probabilities. Rebuild the MEX whenever the C++ source changes.
 
 With Intel MATLAB on macOS, `build_mhw_mex('clang')` is an alternative using Apple Command Line Tools. Compiled files stay local. See the [build and validation notes](docs/detection.md#build-and-validate) for details.
 
@@ -70,19 +70,20 @@ On the Tasmanian grid, **`detect_mex` took 0.182 s** including the NetCDF read. 
 
 Each run read the same `tasman.nc` (32 × 32 cells, 941 ocean cells, 12,784 daily SST fields from 1982–2016), computed a fresh 1982–2005 climatology and detected heatwaves in 1993–2016. We used P90, an 11-day sampling window, 31-day smoothing, a five-day minimum and a two-day maximum gap. After warm-up, we timed each workflow from opening the file to obtaining the event catalogue with categories.
 
+Selected configurations are ranked from fastest to slowest by median wall time. The [full results](testing/netcdf/README.md#observed-results) also include single-thread runs and the other cell-array interfaces.
+
 | Implementation | Percentile or mode | Median of 3 runs (s) | Heatwaves |
 |---|---|---:|---:|
-| Original m_mhw1.0 `detect` | Type 5 | 6.4628 | 70,097 |
-| Pure MATLAB `detect` | Type 5 | 0.8587 | 70,097 |
-| Previous MEX, quantiles only (8 threads) | Type 5 | 0.6076 | 70,097 |
-| **`detect_mex` (8 threads)** | Type 5 | **0.1818** | **70,097** |
-| `detectc_mex` (8 threads) | Type 5 | 0.1812 | 70,097 |
-| marine-extremes (8 threads) | `m_mhw` | 0.1948 | 70,097 |
-| Pure MATLAB `detect` | Type 7 | 1.0558 | 70,777 |
-| **`detect_mex` (8 threads)** | Type 7 | **0.1944** | **70,777** |
 | marine-extremes (8 threads) | `standard` | 0.1605 | 70,777 |
-| Oliver's marineHeatWaves | One call per ocean cell | 128.8643¹ | 70,777 |
+| **`detectc_mex` (8 threads)** | Type 5 | **0.1812** | **70,097** |
+| **`detect_mex` (8 threads)** | Type 5 | **0.1818** | **70,097** |
+| **`detect_mex` (8 threads)** | Type 7 | **0.1944** | **70,777** |
+| marine-extremes (8 threads) | `m_mhw` | 0.1948 | 70,097 |
 | heatwave3 (8 threads) | Gridded, includes NetCDF writes | 0.4367 | 70,768 |
+| Pure MATLAB `detect` | Type 5 | 0.8587 | 70,097 |
+| Pure MATLAB `detect` | Type 7 | 1.0558 | 70,777 |
+| Original m_mhw1.0 `detect` | Type 5 | 6.4628 | 70,097 |
+| Oliver's marineHeatWaves | One call per ocean cell | 128.8643¹ | 70,777 |
 | heatwaveR | One call per ocean cell | 131.2070 | 70,768 |
 
 ¹ Oliver's three runs varied from 87.35 to 154.04 s. Some overlapped development builds and validation. The same script took **87.00 s** in a separate run.
@@ -100,8 +101,8 @@ We reran each of the following configurations **once** on the full grid, separat
 
 | Configuration | Time (s) | Heatwaves |
 |---|---:|---:|
+| Oliver's marineHeatWaves, time converted to an ordinary integer array | 77.09 | 70,777 |
 | Oliver's marineHeatWaves, time as read from NetCDF | 87.00 | 70,777 |
-| Same module, time converted to an ordinary integer array | 77.09 | 70,777 |
 | heatwaveR, `ts2clm` and `detect_event` with categories | 131.56 | 70,768 |
 
 - **Python.** With no missing dates, converting only the time coordinate to a NumPy integer array reduced elapsed time by 11.4% and preserved every exported event field. In a 48-cell sample, repeated calendar calculations for the baseline and detection periods took 72.3% of the original runtime.
@@ -109,7 +110,7 @@ We reran each of the following configurations **once** on the full grid, separat
 
 These timings describe the tested workflows on a 10-core Apple M4 with 16 GiB RAM. MATLAB R2020a and R 4.2.3 ran under Rosetta, while Python 3.12.16 ran natively. Thread counts, output costs and detection conventions differ across packages. The results apply to this dataset and machine.
 
-[Reproduction instructions](testing/netcdf/README.md) · [All 54 trials](testing/netcdf/results/runs.csv) · [Event matches](testing/netcdf/results/event_overlap.csv) · [Python and R diagnostics](testing/netcdf/README.md#python-and-r-diagnostics)
+[Reproduction instructions](testing/netcdf/README.md) · [All 48 trials](testing/netcdf/results/runs.csv) · [Event matches](testing/netcdf/results/event_overlap.csv) · [Python and R diagnostics](testing/netcdf/README.md#python-and-r-diagnostics)
 
 ## Examples and analysis
 
