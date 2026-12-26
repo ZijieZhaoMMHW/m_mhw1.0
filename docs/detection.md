@@ -8,7 +8,7 @@ Firstly, run [setup_mhw](../setup_mhw.m) from the toolbox root. This adds the [M
 [E,C,Q,A,K,B] = detect(temp,time,cli_start,cli_end,mhw_start,mhw_end);
 ```
 
-Replace `detect` with `detect_mex`, `detectc` or `detectc_mex` to change the implementation or output format. The four functions share the [MATLAB interface](../m_mhw/private/mhw_detect_core.m). The compiled functions run an independent [native detector](../m_mhw/src/mhw_engine_mex.cpp).
+Replace `detect` with `detect_mex`, `detectc` or `detectc_mex` to change the implementation or event output format. For daily intensity alone, use [`detects` or `detects_mex`](#daily-intensity-without-an-event-table). All six functions share the [MATLAB interface](../m_mhw/private/mhw_detect_core.m). The compiled functions run the [native detector](../m_mhw/src/mhw_engine_mex.cpp).
 
 - `temp` has dimensions x × y × day. For a single site use `reshape(sst,1,1,[])`. Use NaN for missing values.
 - `time` is a contiguous sequence of daily MATLAB serial dates. Each date has one temperature slice. Keep a NaN slice for a missing day.
@@ -35,6 +35,31 @@ A table with no events still has the ten columns below. Cell matrices use the sa
 | int_cum | Sum of event anomalies in temperature × days |
 | xloc, yloc | One-based spatial indices in the supplied array |
 | category | Maximum event category capped at 4 |
+
+## Daily intensity without an event table
+
+Here we use [`detects`](../m_mhw/detects.m) or [`detects_mex`](../m_mhw/detects_mex.m) to calculate `mhw_ts` directly. Both apply the same thresholds, minimum duration and gap joining as `detect`. Neither builds an event catalogue or calculates peak, mean, standard deviation or cumulative intensity for each event.
+
+```matlab
+[sst,t,dates] = mhw_sample();
+detector = @detects;       % Pure MATLAB
+% detector = @detects_mex; % C++ MEX, up to eight threads
+mhw_ts = detector(sst,t,dates{:});
+mcs_ts = detector(sst,t,dates{:},'Event','MCS','Threshold',0.1);
+```
+
+The single output is `A` in the table above. It has one slice per day from `mhw_start` to `mhw_end`. A joined gap includes the actual SST anomaly, which may be zero. Missing temperatures and days outside events remain NaN. With `'Event','both'`, use `mhw_ts(:,:,:,1)` for MHWs and `mhw_ts(:,:,:,2)` for MCSs.
+
+For the original output order, request more than one output.
+
+```matlab
+[~,mclim,m90,mhw_ts,category_ts,B] = detector(sst,t,dates{:});
+mhw_ts7 = detector(sst,t,dates{:},'Baseline',B,'minDuration',7);
+```
+
+The first output is then empty. Outputs two through six follow `detect`. A single output saves memory by omitting the full climatology, threshold and category grids. With up to four outputs we skip the category calculation. As in the original `detects`, `'smoothPercentileWidth',0` disables smoothing and is equivalent to a width of one.
+
+If you used the earlier `detects.m`, note one change to the optional fifth output. It previously left cold spell categories empty (all NaN) and allowed MHW categories above 4. Here `category_ts` follows `detect` for both MHWs and MCSs, with a maximum of 4. This change does not affect `mhw_ts`.
 
 ## Detection settings
 
@@ -69,7 +94,7 @@ In joint mode only C is shared. Q, A and K use a fourth dimension with warm firs
 
 The cache checks grid dimensions, baseline dates, event mode, probabilities, window and smoothing widths, and percentile method. Confirm that the source temperatures (including the boundary samples), preprocessing and coordinate order are unchanged before reusing B. Omit ClimTemp and ClimTime when supplying B. The detection dates, minDuration, maxGap and BlockSize may change. A cache hit skips quantile computation entirely.
 
-Only the requested leading outputs are allocated. Requesting B as output six materialises the daily arrays as well. BlockSize limits temporary work, while the input and requested full results must fit in memory. For large files, read one spatial slice at a time across the full time axis and adjust xloc and yloc by the tile offsets. Splitting by year can break events across New Year.
+Requesting B as output six materialises the daily arrays as well. BlockSize limits temporary work, while the input and requested full results must fit in memory. For large files, read one spatial slice at a time across the full time axis and adjust xloc and yloc by the tile offsets. Splitting by year can break events across New Year.
 
 ## Build and validate
 
@@ -102,6 +127,6 @@ Use double baseline observations and probabilities for MEX. Use pure MATLAB for 
 
 The native interpolation, moving mean and event reductions follow the operation order tested against MATLAB R2020a Update 8. Floating-point reductions may differ across MATLAB versions and compiler settings. Run `test_mhw(true)` after building for another platform. Avoid unsafe floating-point optimizations such as fast-math, which can change NaN handling and threshold ties.
 
-[Engine tests](../testing/test_engine.m) check both percentile modes, alternate climatologies, short records, threshold ties, merged gaps, all-missing series, joint MHW/MCS detection, output selection and cache exchange. [NetCDF tests](../testing/netcdf/README.md) cover the same observations for both implementations and both output formats.
+[Engine tests](../testing/test_engine.m) check both percentile modes, alternate climatologies, short records, threshold ties, merged gaps, all-missing series, joint MHW/MCS detection, output selection and cache exchange. [Daily intensity tests](../testing/test_series.m) check the single output and the original output order. [NetCDF tests](../testing/netcdf/README.md) check all three output formats on the same observations.
 
 [Full-data tests](../testing/test_tasman.m) compare each implementation against the frozen table and cell functions at [1341beb](https://github.com/ZijieZhaoMMHW/m_mhw1.0/commit/1341beb7f2a9fc1dbb9c0b2977a9c21be27ecd9c). [Synthetic tests](../testing/test_detection.m) cover leap days, equality at thresholds, joined gaps, missing values, both percentile conventions, cache reuse and invalid inputs. Use the [timing example](../examples/mhw_efficiency.md) to measure performance on your system.

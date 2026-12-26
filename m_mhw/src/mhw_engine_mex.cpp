@@ -44,7 +44,7 @@ size_t dayIndex(double x) {
 
 struct Plan {
     size_t nx, ny, sites, nt, offset, tails, workers, block, width, duration, gap;
-    bool warm, cells, python, cached;
+    bool warm, cells, seriesOnly, python, cached;
     const double *climate=nullptr, *cacheC=nullptr, *cacheQ=nullptr, *dates=nullptr;
     size_t first=0, span=0, longest=0;
     std::array<double,2> prob{};
@@ -98,7 +98,7 @@ struct Plan {
     // probabilities, scalar options, optional cached C and Q.
     // Options in order: worker limit, block size, warm first, detection
     // offset, padded climate offset, window radius, smoothing width,
-    // minimum duration, maximum gap, cell layout, Type 7 flag.
+    // minimum duration, maximum gap, layout (table 0, cell 1, series 2), Type 7 flag.
     explicit Plan(const mxArray* in[]) {
         require(dense(in[0]) && (mxIsDouble(in[0]) || mxIsSingle(in[0])) &&
             elements(in[0]) && mxGetNumberOfDimensions(in[0])<=3,"Invalid SST.");
@@ -108,17 +108,17 @@ struct Plan {
         for (size_t i=0;i<11;++i)
             require(whole(p[i]) && (p[i]>=0 || i==4),"Invalid integer option.");
         require(p[0]>=1 && p[0]<=8 && p[1]>=1 && p[2]<=1 && p[6]>=1 &&
-                p[7]>=1 && p[9]<=1 && p[10]<=1,"Invalid option range.");
+                p[7]>=1 && p[9]<=2 && p[10]<=1,"Invalid option range.");
         const mwSize* shape=mxGetDimensions(in[0]);
         nx=shape[0]; ny=shape[1]; sites=nx*ny;
         block=std::min(sites,static_cast<size_t>(p[1]));
         workers=std::min(block,static_cast<size_t>(p[0]));
         warm=p[2]!=0; offset=static_cast<size_t>(p[3]);
         width=static_cast<size_t>(p[6]); duration=static_cast<size_t>(p[7]);
-        gap=static_cast<size_t>(p[8]); cells=p[9]!=0; python=p[10]!=0;
+        gap=static_cast<size_t>(p[8]); cells=p[9]==1; seriesOnly=p[9]==2; python=p[10]!=0;
         nt=elements(in[3]); tails=elements(in[5]);
         require(tails==1 || tails==2,"Expected one or two tails.");
-        require(nt && elements(in[4])==nt && offset+nt<=elements(in[0])/sites,
+        require(nt && elements(in[4])==(seriesOnly ? 0 : nt) && offset+nt<=elements(in[0])/sites,
                 "Invalid detection calendar.");
         require(sites<=std::numeric_limits<size_t>::max()/std::max(nt,year)/tails/sizeof(double),
                 "Grid is too large.");
@@ -216,15 +216,23 @@ void smooth(Curve& x,const Plan& p) {
 struct Output {
     double *clim=nullptr, *threshold=nullptr, *daily=nullptr, *category=nullptr;
     std::vector<Catalog> events;
-    Output(const Plan& p,int n,mxArray* out[]) : events(p.sites*p.tails) {
+    Output(const Plan& p,int n,mxArray* out[]) : events(p.seriesOnly ? 0 : p.sites*p.tails) {
         const auto grid=[&](int slot,size_t days,size_t tails)->double* {
             if (slot>=n) return nullptr;
             const mwSize shape[]={p.nx,p.ny,days,tails};
             out[slot]=mxCreateNumericArray(4,shape,mxDOUBLE_CLASS,mxREAL);
             double* a=mxGetDoubles(out[slot]);
-            if (slot>=3) std::fill_n(a,p.sites*days*tails,missing);
+            if (slot==0 || slot>=3) std::fill_n(a,p.sites*days*tails,missing);
             return a;
         };
+        if (p.seriesOnly) {
+            if (n==1) {
+                daily=grid(0,p.nt,p.tails);
+                return;
+            }
+            // Keep the original [~,mclim,m90,mhw_ts,category_ts] positions.
+            out[0]=mxCreateDoubleMatrix(0,0,mxREAL);
+        }
         clim=grid(1,year,1); threshold=grid(2,year,p.tails);
         daily=grid(3,p.nt,p.tails); category=grid(4,p.nt,p.tails);
     }
@@ -307,22 +315,33 @@ void detect(const Plan& p,Output& out,const Baseline& b,const T* t,size_t site,s
         return high ? t[i]>=limit : t[i]<=limit;
     };
     const auto emit=[&](size_t first,size_t last) {
-        const size_t len=last-first;
+        const size_t origin=site+p.sites*tail*p.nt;
+        if (p.seriesOnly && !out.category) {
+            for (size_t i=first;i<last;++i)
+                out.daily[origin+p.sites*i]=static_cast<T>(t[i]-b.c[p.day[i]]);
+            return;
+        }
         T sum=0;
         double extreme=missing,level=missing;
-        const size_t origin=site+p.sites*tail*p.nt;
         for (size_t i=first;i<last;++i) {
             const size_t d=p.day[i];
             const T a=static_cast<T>(t[i]-b.c[d]);
-            sum+=a;
-            if (!std::isnan(a) && (std::isnan(extreme) || (high ? a>extreme : a<extreme)))
-                extreme=a;
+            if (!p.seriesOnly) {
+                sum+=a;
+                if (!std::isnan(a) && (std::isnan(extreme) || (high ? a>extreme : a<extreme)))
+                    extreme=a;
+            }
             const double step=q[d]-b.c[d];
             const double cat=std::floor(static_cast<T>(a/step));
             if (!std::isnan(cat) && (std::isnan(level) || cat>level)) level=cat;
             if (out.daily) out.daily[origin+p.sites*i]=a;
         }
         if (level>4) level=4;
+        if (p.seriesOnly) {
+            for (size_t i=first;i<last;++i) out.category[origin+p.sites*i]=level;
+            return;
+        }
+        const size_t len=last-first;
         const T mean=sum/static_cast<T>(len);
         T ss=0;
         for (size_t i=first;i<last;++i) {
@@ -360,13 +379,14 @@ void gather(const T* src,size_t stride,size_t count,size_t days,T* dest) {
 
 template<class T>
 void run(const Plan& p,Output& out,const T* observations) {
+    const bool scan=!p.seriesOnly || out.daily;
     const size_t tile=std::min<size_t>(8,p.block/p.workers);
     std::atomic<size_t> next(0);
     std::vector<std::exception_ptr> errors(p.workers);
     const auto worker=[&](size_t id) {
         try {
             Buffer climate(p.span*tile),samples;
-            std::vector<T> obs(p.nt*tile);
+            std::vector<T> obs(scan ? p.nt*tile : 0);
             samples.reserve(p.longest);
             Baseline base;
             while (true) {
@@ -375,7 +395,7 @@ void run(const Plan& p,Output& out,const T* observations) {
                 const size_t count=std::min(p.sites-s,tile);
                 if (!p.cached)
                     gather(p.climate+p.first*p.sites+s,p.sites,count,p.span,climate.data());
-                gather(observations+p.offset*p.sites+s,p.sites,count,p.nt,obs.data());
+                if (scan) gather(observations+p.offset*p.sites+s,p.sites,count,p.nt,obs.data());
                 for (size_t j=0;j<count;++j) {
                     if (!p.cached) {
                         const double* series=climate.data()+j*p.span;
@@ -388,6 +408,7 @@ void run(const Plan& p,Output& out,const T* observations) {
                         base.compute(p,series,samples);
                     }
                     base.transfer(p,out,s+j);
+                    if (!scan) continue;
                     for (size_t k=0;k<p.tails;++k)
                         detect(p,out,base,obs.data()+j*p.nt,s+j,k);
                 }
@@ -410,13 +431,13 @@ void run(const Plan& p,Output& out,const T* observations) {
 
 void mexFunction(int nlhs,mxArray* out[],int nrhs,const mxArray* in[]) {
     if (nlhs<1 || nlhs>5 || nrhs!=9)
-        mexErrMsgIdAndTxt("m_mhw:MexArguments","Use detect_mex or detectc_mex.");
+        mexErrMsgIdAndTxt("m_mhw:MexArguments","Use detect_mex, detectc_mex or detects_mex.");
     try {
         const Plan p(in);
         Output result(p,nlhs,out);
         if (mxIsDouble(in[0])) run(p,result,mxGetDoubles(in[0]));
         else run(p,result,mxGetSingles(in[0]));
-        out[0]=result.finish(p);
+        if (!p.seriesOnly) out[0]=result.finish(p);
     } catch (const std::exception& e) {
         mexErrMsgIdAndTxt("m_mhw:MexCompute","%s",e.what());
     } catch (...) {

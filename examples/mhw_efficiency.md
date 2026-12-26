@@ -7,13 +7,15 @@ setup_mhw
 timings = mhw_efficiency();       % Pure MATLAB, detect and detectc
 ```
 
-To include the two eight-thread MEX functions, [compile once](../README.md#build-and-verify-the-mex-version) and run the comparison. Set the optional second argument to change the number of repeats.
+To include `detect_mex` and `detectc_mex`, [compile once](../README.md#build-and-verify-the-mex-version) and run the comparison. Set the optional second argument to change the number of repeats.
 
 ```matlab
-timings = mhw_efficiency(true);   % All four entry points, five timed runs each
+timings = mhw_efficiency(true);   % Four catalogue functions, five timed runs each
 ```
 
 Each function receives identical inputs and returns all five scientific outputs. The first call per function warms up MATLAB and checks the result. The benchmark rotates function order and reports medians over five measured runs. Data loading and validation are outside the timer. Report the MATLAB version and platform with timings.
+
+The [daily intensity functions](../docs/detection.md#daily-intensity-without-an-event-table) skip the event catalogue and its statistics, so we exclude them from both timing comparisons.
 
 ## Choose the output format
 

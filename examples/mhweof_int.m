@@ -1,10 +1,11 @@
 %% An example performing EOF analysis on MHW cumulative intensity
 % Here we provide an example performing EOF analysis on MHW cumulative intensity
 
-% Here we use pure MATLAB by default. To use C++ MEX, run build_mhw_mex
+% Here we only need the daily MHW intensity (mhw_ts).
+% We use pure MATLAB by default. To use C++ MEX, run build_mhw_mex
 % once, comment out the first line below and uncomment the second one.
-detector = @detect;       % Pure MATLAB
-% detector = @detect_mex; % C++ MEX, up to eight threads
+detector = @detects;       % Pure MATLAB
+% detector = @detects_mex; % C++ MEX, up to eight threads
 
 %% 1. Loading data
 
@@ -23,7 +24,7 @@ load(fullfile(fileparts(which('mhw_sample')),'..','data','lon_and_lat.mat'));
 % during 1982 to 2016 for climatologies and thresholds in 1982 to 2005.
 tic
 dates{3} = time(1);  % use the full record for the EOF analysis
-[MHW,mclim,m90,mhw_ts] = detector(sst_full,time,dates{:});
+mhw_ts = detector(sst_full,time,dates{:});
 toc
 %% 3. Preparing EOF data
 % Inspired by Oliver et al. (2018), we aim to perform an EOF analysis on

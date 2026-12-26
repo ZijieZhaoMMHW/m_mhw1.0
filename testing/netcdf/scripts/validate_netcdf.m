@@ -23,6 +23,15 @@ for rule={'matlab','python'}
         compare(log,rule{1},mode{1},'table',ref,out);
         clear out
         assert(isequaln(ref{1},detect_mex(args{:},opts{:},'Baseline',ref{6})));
+        % Daily series have no catalogue. Check them outside all timing loops.
+        for fn={@detects,@detects_mex}
+            series=fn{1};
+            assert(isequaln(series(args{:},opts{:}),ref{4}));
+            [out{1:6}]=series(args{:},opts{:},'BlockSize',317);
+            assert(isequaln(out{1},[]) && isequaln(out(2:6),ref(2:6)));
+            clear out
+            fprintf('PASS %s %s %s daily outputs and baseline.\n',rule{1},mode{1},func2str(series));
+        end
         clear ref
         [ref{1:6}]=detectc(args{:},opts{:});
         [out{1:6}]=detectc_mex(args{:},opts{:},'BlockSize',317);

@@ -1,5 +1,5 @@
 function test_tasman(includeMex)
-%TEST_TASMAN Check both output formats and warm/cold joint detection.
+%TEST_TASMAN Check table, cell and daily outputs and warm/cold joint detection.
 [sst,t,dates] = mhw_sample();
 a = [{sst,t} dates];
 cold = {'Event','MCS','Threshold',0.1};
@@ -11,6 +11,7 @@ assert(height(H)==70097 && height(L)==34414 && isequaln(C,D));
 fprintf('Reference: %d warm and %d cold events.\n',height(H),height(L));
 tables = {@detect,@detect_mex};
 cells = {@detectc,@detectc_mex};
+series = {@detects,@detects_mex};
 for i=1:1+double(includeMex)
     tableFn = tables{i}; cellFn = cells{i};
     [e,c,q,x,k,b] = tableFn(a{:},'Event','both','BlockSize',317);
@@ -30,6 +31,12 @@ for i=1:1+double(includeMex)
     g = cellFn(a{:},'Event','both','Baseline',b);
     assert(isscalar(g) && isequaln(g.MHW,gridH{1}) && isequaln(g.MCS,gridL{1}));
     assert(isequaln(e,tableFn(a{:},'Event','both','Baseline',b)));
+    seriesFn = series{i};
+    assert(isequaln(A,seriesFn(a{:})));
+    [empty,~,~,coldSeries] = seriesFn(a{:},cold{:});
+    assert(isequaln(empty,[]) && isequaln(coldSeries,U));
+    clear coldSeries
+    fprintf('PASS %s, warm and cold daily intensities.\n',func2str(seriesFn));
     fprintf('PASS %s and %s, five outputs, both tails, block boundaries and reuse.\n', ...
         func2str(tableFn),func2str(cellFn));
 end

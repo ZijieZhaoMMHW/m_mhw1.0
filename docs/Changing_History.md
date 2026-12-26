@@ -42,6 +42,7 @@ Fixing a small error in the function `mean_and_trend`
 
 Development version
 -------------------
+- Added [`detects` and `detects_mex`](detection.md#daily-intensity-without-an-event-table) for daily intensity without an event catalogue. One output returns `mhw_ts` directly. The original fourth output is retained. The optional fifth output now follows `detect` for both MHWs and MCSs. Rebuild the MEX after updating.
 - Moved the toolbox functions to [m_mhw](../m_mhw), the figures to [figures](../figures) and the tests to [testing](../testing). Run [setup_mhw](../setup_mhw.m) once per MATLAB session to use the toolbox and examples.
 - Pure MATLAB detection uses shared calendar windows, spatial blocks and grouped event statistics.
 - `detect_mex` and `detectc_mex` now run the full detector on up to eight C++ threads. Rebuild with `build_mhw_mex`. Both percentile modes are supported.

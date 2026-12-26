@@ -16,10 +16,10 @@ We timed all methods on the same 941 ocean cells on an Apple M4. Percentile rule
 
 ## Choose a version
 
-| Version | Event table | Events by grid cell | Requirements |
-|---|---|---|---|
-| Pure MATLAB | [`detect`](m_mhw/detect.m) | [`detectc`](m_mhw/detectc.m) | MATLAB, no compiler |
-| MATLAB + C++ MEX | [`detect_mex`](m_mhw/detect_mex.m) | [`detectc_mex`](m_mhw/detectc_mex.m) | Compile once. Up to eight CPU threads for the full detector |
+| Version | Event table | Events by grid cell | Daily intensity only | Requirements |
+|---|---|---|---|---|
+| Pure MATLAB | [`detect`](m_mhw/detect.m) | [`detectc`](m_mhw/detectc.m) | [`detects`](m_mhw/detects.m) | MATLAB, no compiler |
+| MATLAB + C++ MEX | [`detect_mex`](m_mhw/detect_mex.m) | [`detectc_mex`](m_mhw/detectc_mex.m) | [`detects_mex`](m_mhw/detects_mex.m) | Compile once. Up to eight CPU threads |
 
 Firstly, start MATLAB in the folder containing [setup_mhw.m](setup_mhw.m) and run the two lines below. The [quick start](examples/quick_start.m) runs with pure MATLAB by default. It needs no compiler, mapping package or Parallel Computing Toolbox. Use the Statistics and Machine Learning Toolbox for MATLAB R2020a and the reference tests.
 
@@ -30,7 +30,7 @@ quick_start
 
 Run `setup_mhw` once per MATLAB session. It adds [m_mhw](m_mhw) and [examples](examples) to the MATLAB path. You can then change to your own working folder and use `detect` as before.
 
-The [sample SST](data) covers eastern Tasmania (147–155°E, 45–37°S) from 1982 to 2016. With a 1982–2005 baseline and detection over 1993–2016, either detector returns **70,097 heatwaves** and **34,414 cold spells**.
+The [sample SST](data) covers eastern Tasmania (147–155°E, 45–37°S) from 1982 to 2016. With a 1982–2005 baseline and detection over 1993–2016, `detect` and `detect_mex` both return **70,097 heatwaves** and **34,414 cold spells**.
 
 ### Choose the detector in an example
 
@@ -45,7 +45,20 @@ detector = @detect;       % Pure MATLAB (default)
 disp([height(events.MHW),height(events.MCS)])
 ```
 
-The scripts use event tables. For a cell array indexed by grid point, see the [table and cell example](examples/mhw_efficiency.md#choose-the-output-format). The [quick start guide](examples/quick_start.md) shows direct calls, detection of a single cold tail and baseline reuse.
+The [quick start guide](examples/quick_start.md) shows direct calls, detection of cold spells and baseline reuse. For a cell array indexed by grid point, see the [table and cell example](examples/mhw_efficiency.md#choose-the-output-format).
+
+### Daily intensity without an event table
+
+What if we only need `mhw_ts`? Here we use `detects` or `detects_mex`, as in the examples on [seasonality](examples/seasonality.md), [annual MHW days](examples/mhweof.md) and [annual cumulative intensity](examples/mhweof_int.md).
+
+```matlab
+[sst,t,dates] = mhw_sample();
+detector = @detects;       % Pure MATLAB
+% detector = @detects_mex; % C++ MEX, up to eight threads
+mhw_ts = detector(sst,t,dates{:});
+```
+
+This gives the fourth output of `detect` directly. We still apply `minDuration` and `maxGap`. We skip the event table and the intensity statistics for each event. The original call `[~,mclim,m90,mhw_ts] = detects(sst,t,dates{:})` also works. See the [daily outputs](docs/detection.md#daily-intensity-without-an-event-table) for details.
 
 ## Build and verify the MEX version
 
@@ -70,7 +83,7 @@ To check pure MATLAB alone, run `setup_mhw`, `addpath('testing','-end')` and [`t
 
 ## Percentile options
 
-All four functions default to `'percentile','matlab'` (Type 5). Use `'percentile','python'` for the original toolbox's Type 7 interpolation. Both MEX entry points compute it [directly in C++](m_mhw/src/mhw_engine_mex.cpp) without a Python installation.
+All six functions default to `'percentile','matlab'` (Type 5). Use `'percentile','python'` for the original toolbox's Type 7 interpolation. All three MEX functions compute it [directly in C++](m_mhw/src/mhw_engine_mex.cpp) without a Python installation.
 
 ```matlab
 [sst,t,dates] = mhw_sample();
@@ -84,11 +97,13 @@ For cold spells use `'Event','MCS','Threshold',0.10,'percentile','python'`. For 
 
 Type 7 linearly interpolates at the one-based position `1 + (n - 1) * p` among the `n` sorted, nonmissing samples. This option changes only how the threshold is calculated. Both rules include days exactly at the threshold (SST ≥ P90 for heatwaves and SST ≤ P10 for cold spells at the settings above).
 
-On the Tasmanian grid, we [checked both MEX functions against the original MATLAB functions](testing/netcdf/results/type7_legacy.csv) with `'percentile','python'`. All five original outputs matched exactly for **70,777 heatwaves** and **34,751 cold spells**, including the full threshold fields and daily grids.
+On the Tasmanian grid, we [checked `detect_mex` and `detectc_mex` against the original MATLAB functions](testing/netcdf/results/type7_legacy.csv) with `'percentile','python'`. All five original outputs matched exactly for **70,777 heatwaves** and **34,751 cold spells**, including the full threshold fields and daily grids.
 
 ## Performance and accuracy
 
 Each run read the same `tasman.nc` (32 × 32 cells, 941 ocean cells, 12,784 daily SST fields from 1982–2016), computed a fresh 1982–2005 climatology and detected heatwaves in 1993–2016. We used P90, an 11-day sampling window, 31-day smoothing, a five-day minimum and a two-day maximum gap. After warm-up, we timed each workflow from opening the file to obtaining the event catalogue with categories.
+
+We exclude `detects` and `detects_mex` from the timings since they skip the event catalogue and its statistics.
 
 Selected configurations are ranked from fastest to slowest by median wall time. Bold names and times highlight the current m_mhw functions. The [full results](testing/netcdf/README.md#observed-results) include all 16 configurations. The [MATLAB script](testing/netcdf/scripts/plot_performance.m) plots the median and range of the three runs on a logarithmic time axis.
 

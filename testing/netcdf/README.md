@@ -29,6 +29,8 @@ Some Oliver runs overlapped development builds and validation. The same script t
 
 The complete table covers [16 configurations](results/summary.csv) and [48 trials](results/runs.csv). See the [same-cell event comparison](results/event_overlap.csv) and [all six MATLAB outputs](results/full_outputs.csv). For each of 12 combinations of mode, output layout and percentile, pure MATLAB and full MEX agreed exactly across all outputs on this system. Default settings recovered all 70,097 warm events and 34,414 cold events in the example. With Type 7, all 70,777 warm events agreed with Oliver's module in cell, start, end and category. Computed peak intensities differed by at most 2 × 10⁻¹⁴ °C.
 
+The [validation script](scripts/validate_netcdf.m) also checks `detects` and `detects_mex` against the daily outputs of `detect` for each combination of event mode and percentile rule. These checks run separately from the timings. We exclude both functions from the ranking because they skip the event catalogue and its statistics.
+
 To plot the selected configurations shown in the [toolbox README](../../README.md), run [plot_performance.m](scripts/plot_performance.m) in MATLAB. It reads [summary.csv](results/summary.csv) and saves the [figure](../../figures/netcdf_performance.png).
 
 ## Input

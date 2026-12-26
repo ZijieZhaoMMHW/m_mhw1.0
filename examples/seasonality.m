@@ -1,10 +1,11 @@
 %% An example analysing seasonality of MHWs
 % Here we provide an example about seasonality of MHWs
 
-% Here we use pure MATLAB by default. To use C++ MEX, run build_mhw_mex
+% Here we only need the daily MHW intensity (mhw_ts).
+% We use pure MATLAB by default. To use C++ MEX, run build_mhw_mex
 % once, comment out the first line below and uncomment the second one.
-detector = @detect;       % Pure MATLAB
-% detector = @detect_mex; % C++ MEX, up to eight threads
+detector = @detects;       % Pure MATLAB
+% detector = @detects_mex; % C++ MEX, up to eight threads
 
 %% 1. Loading data
 
@@ -22,7 +23,7 @@ load(fullfile(fileparts(which('mhw_sample')),'..','data','lon_and_lat.mat'));
 % traditional definition of MHWs (Hobday et al. 2016). We detected MHWs
 % during 1993 to 2016 for climatologies and thresholds in 1982 to 2005.
 tic
-[MHW,mclim,m90,mhw_ts] = detector(sst_full,time,dates{:});
+mhw_ts = detector(sst_full,time,dates{:});
 toc
 
 %% 3. Generating monthly and seasonal MHW metrics

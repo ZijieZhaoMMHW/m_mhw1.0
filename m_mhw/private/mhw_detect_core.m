@@ -1,8 +1,12 @@
 function [MHW,mclim,m90,mhw_ts,category_ts,baseline] = mhw_detect_core( ...
-    asCells,mexThreads,temp,time,cli_start,cli_end,mhw_start,mhw_end,varargin)
+    layout,mexThreads,temp,time,cli_start,cli_end,mhw_start,mhw_end,varargin)
 % Shared options, calendar validation and output interface.
 % Adapted from m_mhw 1341beb7f2a9. See LICENSE.txt.
 % Only the public wrappers choose the output format and detector.
+asCells = strcmp(layout,'cell');
+seriesOnly = strcmp(layout,'series');
+wantA = nargout>=4 || (seriesOnly && nargout<=1);
+wantK = nargout>=5;
 
 ip = inputParser;
 ip.addParameter('Event','MHW');
@@ -33,6 +37,10 @@ else
     isHigh = strcmp(o.Event,'MHW');
 end
 nTail = numel(isHigh);
+% The original detects also accepts zero for an unsmoothed climatology.
+if seriesOnly && isequal(o.smoothPercentileWidth,0)
+    o.smoothPercentileWidth = 1;
+end
 for field = {'BlockSize','minDuration','smoothPercentileWidth'}
     validateattributes(o.(field{1}),{'numeric'},{'scalar','integer','positive'},mfilename,field{1});
 end
@@ -73,18 +81,23 @@ else
     end
 end
 
-names = {'mhw_onset','mhw_end','mhw_dur','int_max','int_mean', ...
-         'int_var','int_cum','xloc','yloc','category'};
+days = (double(mhw_start):double(mhw_end)).';
+if seriesOnly
+    doy = calendarDays(days);
+    ymd = [];
+else
+    [doy,ymd] = calendarDays(days);
+    names = {'mhw_onset','mhw_end','mhw_dur','int_max','int_mean', ...
+             'int_var','int_cum','xloc','yloc','category'};
+end
 if mexThreads>0
     if ~isfile(fullfile(fileparts(mfilename('fullpath')),['mhw_engine_mex.' mexext]))
-        error('m_mhw:MexBuild','Run build_mhw_mex once for this platform, or use detect or detectc.');
+        error('m_mhw:MexBuild','Run build_mhw_mex once for this platform, or use detect, detectc or detects.');
     end
     if ~isa(o.Threshold,'double') || (~cached && ~isa(o.ClimTemp,'double'))
-        error('m_mhw:MexInput','Use double baseline data and probabilities for MEX. For single baseline data use detect or detectc.');
+        error('m_mhw:MexInput','Use double baseline data and probabilities for MEX. For single baseline data use detect, detectc or detects.');
     end
-    % Convert MATLAB dates once. The native engine builds the reference
-    % windows, computes both tails, and emits rows in the requested order.
-    [doy,ymd] = calendarDays((double(mhw_start):double(mhw_end)).');
+    % The native engine builds the reference windows and processes both tails.
     w = double(o.WindowHalfWidth);
     if cached
         clim = []; calendar = []; shift = 0;
@@ -98,22 +111,22 @@ if mexThreads>0
     python = strcmp(o.percentile,'python');
     p = o.Threshold;
     if ~python, p = (p*100)/100; end
+    outputCode = double(asCells) + 2*double(seriesOnly); % table 0, cell 1, series 2
     config = [mexThreads double(o.BlockSize) double(isHigh(1)) ...
         double(mhw_start)-double(time(1)) shift w double(o.smoothPercentileWidth) ...
-        double(o.minDuration) double(o.maxGap) double(asCells) double(python)];
+        double(o.minDuration) double(o.maxGap) outputCode double(python)];
     out = cell(1,max(1,min(nargout,5)));
     [out{:}] = mhw_engine_mex(temp,clim,calendar,doy,ymd,p,config,cacheC,cacheQ);
-    result = out{1};
-    if ~asCells
-        for k=1:nTail
-            result{k} = array2table(result{k},'VariableNames',names);
-        end
-    end
-    if nTail==1
-        MHW = result{1};
+    if seriesOnly
+        MHW = out{1}; % mhw_ts for one output, [] for the original syntax
     else
-        MHW = struct();
-        MHW.MHW = result{1}; MHW.MCS = result{2};
+        result = out{1};
+        if ~asCells
+            for k=1:nTail
+                result{k} = array2table(result{k},'VariableNames',names);
+            end
+        end
+        MHW = eventOutput(result);
     end
     if nargout>=2, mclim = out{2}; end
     if nargout>=3, m90 = out{3}; end
@@ -133,18 +146,16 @@ if ~cached
 end
 
 temp = reshape(temp,np,[]);
-days = (mhw_start:mhw_end).';
 nt = numel(days);
-[doy,ymd] = calendarDays(days);
 t0 = mhw_start-time(1)+1;
-wantA = nargout >= 4;
-wantK = nargout >= 5;
 if wantA, mhw_ts = nan(np,nt,nTail); end
 if wantK, category_ts = nan(np,nt,nTail); end
 
 blockSize = double(o.BlockSize);
 nBlocks = ceil(np/blockSize);
-if asCells
+if seriesOnly
+    MHW = [];
+elseif asCells
     byGrid = cell(np,nTail);
 else
     blocks = repmat({zeros(0,10)},nBlocks,nTail);
@@ -159,6 +170,7 @@ for k = 1:nBlocks
         if nargout>=2, mclim(sites,:) = c; end
         if nargout>=3, m90(sites,:,:) = curves; end
     end
+    if seriesOnly && ~wantA, continue; end
     % Each column is a complete series, so no event crosses a block boundary.
     wet = any(any(~isnan(curves),3),2);
     if ~any(wet), continue; end
@@ -179,9 +191,11 @@ for k = 1:nBlocks
         site = sites(local);
         start = first - (local-1)*nt;
         len = last-first+1;
-        [ix,iy] = ind2sub([nx,ny],site);
-        rows = zeros(numel(first),10);
-        rows(:,[1:3 8 9]) = [ymd(start),ymd(start+len-1),len,ix,iy];
+        if ~seriesOnly
+            [ix,iy] = ind2sub([nx,ny],site);
+            rows = zeros(numel(first),10);
+            rows(:,[1:3 8 9]) = [ymd(start),ymd(start+len-1),len,ix,iy];
+        end
 
         % Equal-length events can share one matrix operation per statistic.
         % Avoid padding short events or allocating an events-by-longest matrix.
@@ -191,24 +205,29 @@ for k = 1:nBlocks
             daily = (0:d-1).' + first(r).';
             cli = reshape(doy(t),size(t)) + 366*(local(r).'-1);
             a = reshape(v(daily),size(t)) - reshape(c(cli),size(t));
-            step = reshape(q(cli),size(t)) - reshape(c(cli),size(t));
-            if isHigh(tail)
-                rows(r,4) = max(a,[],1,'omitnan').';
-            else
-                rows(r,4) = min(a,[],1,'omitnan').';
+            if ~seriesOnly || wantK
+                step = reshape(q(cli),size(t)) - reshape(c(cli),size(t));
+                level = max(floor(a./step),[],1,'omitnan');
+                level(level>4) = 4;
             end
-            rows(r,5) = mean(a,1).';
-            rows(r,6) = std(a,0,1).';
-            rows(r,7) = sum(a,1).';
-            level = max(floor(a./step),[],1,'omitnan');
-            level(level>4) = 4;
-            rows(r,10) = level.';
+            if ~seriesOnly
+                if isHigh(tail)
+                    rows(r,4) = max(a,[],1,'omitnan').';
+                else
+                    rows(r,4) = min(a,[],1,'omitnan').';
+                end
+                rows(r,5) = mean(a,1).';
+                rows(r,6) = std(a,0,1).';
+                rows(r,7) = sum(a,1).';
+                rows(r,10) = level.';
+            end
             if wantA
                 out = (t-1)*np + site(r).' + (tail-1)*np*nt;
                 mhw_ts(out) = a;
                 if wantK, category_ts(out) = repmat(level,d,1); end
             end
         end
+        if seriesOnly, continue; end
         if asCells
             % find() returns columns in site order, then time within each site.
             firstRow = [1;find(diff(site)~=0)+1];
@@ -220,30 +239,37 @@ for k = 1:nBlocks
     end
 end
 
-% detect iterates x, then y, then time. MATLAB linear indices vary x first.
-result = cell(1,nTail);
-for tail = 1:nTail
-    if asCells
-        result{tail} = reshape(byGrid(:,tail),nx,ny);
-    else
-        rows = sortrows(vertcat(blocks{:,tail}),[8 9 1]);
-        result{tail} = array2table(rows,'VariableNames',names);
+if ~seriesOnly
+    % detect iterates x, then y, then time. MATLAB linear indices vary x first.
+    result = cell(1,nTail);
+    for tail = 1:nTail
+        if asCells
+            result{tail} = reshape(byGrid(:,tail),nx,ny);
+        else
+            rows = sortrows(vertcat(blocks{:,tail}),[8 9 1]);
+            result{tail} = array2table(rows,'VariableNames',names);
+        end
     end
+    MHW = eventOutput(result);
 end
-if nTail==1
+if nargout>=2, mclim = reshape(mclim,nx,ny,366); end
+if nargout>=3, m90 = reshape(m90,thresholdSize); end
+if wantA, mhw_ts = reshape(mhw_ts,nx,ny,nt,nTail); end
+if seriesOnly && nargout<=1, MHW = mhw_ts; end
+if wantK, category_ts = reshape(category_ts,nx,ny,nt,nTail); end
+if nargout >= 6
+    baseline = struct('settings',{settings},'mclim',mclim,'m90',m90);
+end
+end
+
+function MHW = eventOutput(result)
+if numel(result)==1
     MHW = result{1};
 else
     % Assign separately to keep one struct even for a grid of cells.
     MHW = struct();
     MHW.MHW = result{1};
     MHW.MCS = result{2};
-end
-if nargout>=2, mclim = reshape(mclim,nx,ny,366); end
-if nargout>=3, m90 = reshape(m90,thresholdSize); end
-if wantA, mhw_ts = reshape(mhw_ts,nx,ny,nt,nTail); end
-if wantK, category_ts = reshape(category_ts,nx,ny,nt,nTail); end
-if nargout >= 6
-    baseline = struct('settings',{settings},'mclim',mclim,'m90',m90);
 end
 end
 
