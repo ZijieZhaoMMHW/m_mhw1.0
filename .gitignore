@@ -1,0 +1,10 @@
+# Local MATLAB and compiler artifacts
+*.mex*
+*.o
+*.obj
+*.asv
+*.m~
+slprj/
+codegen/
+matlab_crash_dump*
+.DS_Store

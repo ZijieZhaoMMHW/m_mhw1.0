@@ -1,0 +1,28 @@
+function varargout = detect_mex(varargin)
+%DETECT_MEX Detect marine heatwaves or cold spells with eight-thread C++ MEX quantiles.
+%   [E,C,Q,A,K,B] = detect_mex(X,T,C0,C1,D0,D1,Name,Value,...)
+%   E is a table. Rows are ordered by x, y and onset.
+%   Run build_mhw_mex first. Use double baseline data and probabilities
+%   with 'percentile','matlab'. No Parallel Computing Toolbox is required.
+%   X is [nx ny nt] daily temperature. T is a contiguous datenum vector.
+%   C0,C1 are inclusive baseline dates and D0,D1 are inclusive detection dates.
+%   All dates are datenums. Use NaN slices for missing days.
+%
+%   'Event','MHW' (default) uses >= and 'Threshold',0.9 by default.
+%   For cold spells use 'Event','MCS','Threshold',0.1 (<=).
+%   'Event','both' shares C. E.MHW and E.MCS hold the two event lists.
+%   Q, A and K then have a fourth dimension (1 warm, 2 cold).
+%   Use 'Threshold',[0.90 0.10] to specify both probabilities.
+%
+%   C and Q have 366 calendar days. A contains daily anomalies on event
+%   days and K repeats the maximum category across each event. Other
+%   days are NaN. The historical int_var column is the sample std.
+%   The optional sixth output B can be reused with 'Baseline',B when
+%   baseline data, grid order and settings are unchanged.
+%
+%   Other defaults: WindowHalfWidth 5, smoothPercentileWidth 31,
+%   minDuration 5, maxGap 2 and BlockSize 1024. ClimTemp and ClimTime
+%   default to X and T. Request only E to omit full daily outputs.
+%   See also DETECT, DETECTC, DETECTC_MEX, BUILD_MHW_MEX.
+[varargout{1:nargout}] = mhw_detect_core(false,8,varargin{:});
+end
