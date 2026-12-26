@@ -1,0 +1,5 @@
+function,event,probability,count,events_equal,clim_equal,threshold_equal,daily_intensity_equal,daily_category_equal
+detect_mex,MHW,0.90,70777,1,1,1,1,1
+detect_mex,MCS,0.10,34751,1,1,1,1,1
+detectc_mex,MHW,0.90,70777,1,1,1,1,1
+detectc_mex,MCS,0.10,34751,1,1,1,1,1

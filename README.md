@@ -2,7 +2,7 @@
 
 Detect marine heatwaves (MHWs) and marine cold spells (MCSs) in daily temperature records, from one site to a spatial grid. Both versions use the same calendar, event definitions and output formats.
 
-[Quick start](examples/quick_start.m) · [Detection options and outputs](docs/detection.md) · [Compare performance](examples/mhw_efficiency.md) · [Change history](docs/Changing_History.md)
+[Quick start](examples/quick_start.m) · [Detection options and outputs](docs/detection.md) · [Percentile options](#percentile-options) · [Performance and accuracy](#performance-and-accuracy) · [Change history](docs/Changing_History.md)
 
 ## Choose a version
 
@@ -40,11 +40,76 @@ assert(isequaln(E,MHW))
 test_mhw(true)
 ```
 
-The C++ module computes the climatology, Type 5 or Type 7 thresholds, circular smoothing, run detection, gap merging, statistics, categories and optional daily grids. MATLAB handles input checks, calendar conversion and public output formats. Use double baseline data and probabilities. Both engines support `'percentile','python'` to switch to Type 7 interpolation while retaining the inclusive comparison. Rebuild the MEX after upgrading from the quantile-only version.
+The C++ module computes the climatology, thresholds, circular smoothing, run detection, gap merging, statistics, categories and optional daily grids. MATLAB handles input checks, calendar conversion and public output formats. Use double baseline data and probabilities. Rebuild the MEX after upgrading from the quantile-only version.
 
 With Intel MATLAB on macOS, `build_mhw_mex('clang')` is an alternative using Apple Command Line Tools. Compiled files stay local. See the [build and validation notes](docs/detection.md#build-and-validate) for details.
 
-Run `test_mhw()` to check the pure MATLAB version alone. Both test modes compare with the previous implementation kept under [testing/private](testing/private). See the [same-file NetCDF benchmark](testing/netcdf/README.md) for comparisons with the quantile-only MEX, the original MATLAB release and other packages.
+Run `test_mhw()` to check the pure MATLAB version alone. Both test modes compare with the previous implementation kept under [testing/private](testing/private).
+
+## Percentile options
+
+All four functions default to `'percentile','matlab'` (Type 5). Use `'percentile','python'` for the original toolbox's Type 7 interpolation. Both MEX entry points compute it [directly in C++](src/mhw_engine_mex.cpp) without a Python installation.
+
+```matlab
+[sst,t,dates] = mhw_sample();
+opts = {'percentile','python','Threshold',0.90};
+[events,clim,p90] = detect_mex(sst,t,dates{:},opts{:});
+[byCell,~,p90cell] = detectc_mex(sst,t,dates{:},opts{:});
+assert(isequaln(p90,p90cell))
+```
+
+For cold spells use `'Event','MCS','Threshold',0.10,'percentile','python'`. For both tails use `'Event','both','percentile','python'` with the default pair `[0.90 0.10]`.
+
+Type 7 linearly interpolates at the one-based position `1 + (n - 1) * p` among the `n` sorted, nonmissing samples. This option changes only how the threshold is calculated. Both rules include days exactly at the threshold (SST ≥ P90 for heatwaves and SST ≤ P10 for cold spells at the settings above).
+
+On the Tasmanian grid, we [checked both MEX functions against the original MATLAB functions](testing/netcdf/results/type7_legacy.csv) with `'percentile','python'`. All five original outputs matched exactly for **70,777 heatwaves** and **34,751 cold spells**, including the full threshold fields and daily grids.
+
+## Performance and accuracy
+
+On the Tasmanian grid, **`detect_mex` took 0.182 s** including the NetCDF read. With the default percentile, it reproduced all **70,097** heatwaves and ran **4.72×** as fast as the current pure MATLAB `detect` and **35.54×** as fast as the original `m_mhw1.0` `detect`.
+
+Each run read the same `tasman.nc` (32 × 32 cells, 941 ocean cells, 12,784 daily SST fields from 1982–2016), computed a fresh 1982–2005 climatology and detected heatwaves in 1993–2016. We used P90, an 11-day sampling window, 31-day smoothing, a five-day minimum and a two-day maximum gap. After warm-up, we timed each workflow from opening the file to obtaining the event catalogue with categories.
+
+| Implementation | Percentile or mode | Median of 3 runs (s) | Heatwaves |
+|---|---|---:|---:|
+| Original m_mhw1.0 `detect` | Type 5 | 6.4628 | 70,097 |
+| Pure MATLAB `detect` | Type 5 | 0.8587 | 70,097 |
+| Previous MEX, quantiles only (8 threads) | Type 5 | 0.6076 | 70,097 |
+| **`detect_mex` (8 threads)** | Type 5 | **0.1818** | **70,097** |
+| `detectc_mex` (8 threads) | Type 5 | 0.1812 | 70,097 |
+| marine-extremes (8 threads) | `m_mhw` | 0.1948 | 70,097 |
+| Pure MATLAB `detect` | Type 7 | 1.0558 | 70,777 |
+| **`detect_mex` (8 threads)** | Type 7 | **0.1944** | **70,777** |
+| marine-extremes (8 threads) | `standard` | 0.1605 | 70,777 |
+| Oliver's marineHeatWaves | One call per ocean cell | 128.8643¹ | 70,777 |
+| heatwave3 (8 threads) | Gridded, includes NetCDF writes | 0.4367 | 70,768 |
+| heatwaveR | One call per ocean cell | 131.2070 | 70,768 |
+
+¹ Oliver's three runs varied from 87.35 to 154.04 s. Some overlapped development builds and validation. The same script took **87.00 s** in a separate run.
+
+### Agreement between catalogues
+
+- Pure MATLAB and MEX matched exactly on [all six outputs](testing/netcdf/results/full_outputs.csv) across 12 combinations of percentile rule, output layout and event selection (warm, cold or both).
+- Type 7 matched all 70,777 of Oliver's heatwaves by cell, onset, end and category. The largest absolute peak intensity difference was below 2 × 10⁻¹⁴ °C.
+- Changing from Type 5 to Type 7 changed which events qualified. The two catalogues shared 64,817 heatwaves with identical cells and dates. The corresponding marine-extremes modes matched all cell and date pairs for each rule.
+- heatwaveR and heatwave3 agreed on all 70,768 heatwaves by cell, dates and category. Of these, 70,394 matched Oliver's results by cell and dates.
+
+### Independent checks on Python and R
+
+We reran each of the following configurations **once** on the full grid, separately from the three-run benchmark. Both packages read the file once and processed 941 time series sequentially.
+
+| Configuration | Time (s) | Heatwaves |
+|---|---:|---:|
+| Oliver's marineHeatWaves, time as read from NetCDF | 87.00 | 70,777 |
+| Same module, time converted to an ordinary integer array | 77.09 | 70,777 |
+| heatwaveR, `ts2clm` and `detect_event` with categories | 131.56 | 70,768 |
+
+- **Python.** With no missing dates, converting only the time coordinate to a NumPy integer array reduced elapsed time by 11.4% and preserved every exported event field. In a 48-cell sample, repeated calendar calculations for the baseline and detection periods took 72.3% of the original runtime.
+- **R.** Across all 941 cells, reading and locating ocean cells took 0.073 s, `ts2clm` took 75.17 s and detection with categories took 55.53 s. On 48 cells, heatwaveR's `ts2clm3` and `detect_event3` with separate classification took 4.75 s versus 6.41 s for the classic functions. All 3,594 event dates and categories matched. This test used heatwaveR's own functions, distinct from the heatwave3 package.
+
+These timings describe the tested workflows on a 10-core Apple M4 with 16 GiB RAM. MATLAB R2020a and R 4.2.3 ran under Rosetta, while Python 3.12.16 ran natively. Thread counts, output costs and detection conventions differ across packages. The results apply to this dataset and machine.
+
+[Reproduction instructions](testing/netcdf/README.md) · [All 54 trials](testing/netcdf/results/runs.csv) · [Event matches](testing/netcdf/results/event_overlap.csv) · [Python and R diagnostics](testing/netcdf/README.md#python-and-r-diagnostics)
 
 ## Examples and analysis
 
