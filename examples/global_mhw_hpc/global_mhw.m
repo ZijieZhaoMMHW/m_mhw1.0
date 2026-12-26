@@ -23,10 +23,10 @@ switch method
         detector=@detect;
         opts={};
     case 'mex1'
-        detector=@detect_mex;
+        detector=@detect_cpu;
         opts={'NumThreads',1};
     case 'mex8'
-        detector=@detect_mex;
+        detector=@detect_cpu;
         opts={'NumThreads',8};
 end
 

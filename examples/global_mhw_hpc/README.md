@@ -18,8 +18,8 @@ size(sst)
 dates={datenum(1982,1,1),datenum(2012,12,31),datenum(1982,1,1),datenum(2023,12,31)};
 
 MHW=detect(sst,t,dates{:});
-MHW1=detect_mex(sst,t,dates{:},'NumThreads',1);
-MHW8=detect_mex(sst,t,dates{:},'NumThreads',8);
+MHW1=detect_cpu(sst,t,dates{:},'NumThreads',1);
+MHW8=detect_cpu(sst,t,dates{:},'NumThreads',8);
 disp([height(MHW) height(MHW1) height(MHW8)])
 ```
 
@@ -32,8 +32,8 @@ What if we submit a large number of jobs and request only one CPU for each of th
 | Method in [global_mhw.m](global_mhw.m) | Function | Parallel tasks | CPUs per task | Blocks per task |
 |---|---|---:|---:|---:|
 | `matlab` | **`detect`** | 64 | 1 | 8 |
-| `mex1` | **`detect_mex`** with `'NumThreads',1` | 64 | 1 | 8 |
-| `mex8` | **`detect_mex`** with `'NumThreads',8` | 8 | 8 | 64 |
+| `mex1` | **`detect_cpu`** with `'NumThreads',1` | 64 | 1 | 8 |
+| `mex8` | **`detect_cpu`** with `'NumThreads',8` | 8 | 8 | 64 |
 
 [plan_blocks.m](plan_blocks.m) sorts the blocks by the number of ocean points on the first day and reverses every other group of 64. Each task begins at its own position in the list and reads every 64th or every eighth block. We read all the blocks and skip detection where there is no SST. We keep all ocean cells with data, including regions with seasonal sea ice.
 
@@ -71,13 +71,13 @@ Here we used MATLAB R2024b on UCI HPC3. We ran the whole example twice, each tim
 
 | Method | Elapsed (s) | Read (s) | Detect (s) | Save (s) | Allocated core hours | Max RSS per task (GiB) |
 |---|---:|---:|---:|---:|---:|---:|
-| **`detect_mex`** (8 threads) | **95.932** | 67.41 | 10.38 | 1.43 | 1.705 | 1.87 |
-| **`detect_mex`** (1 thread) | **106.634** | 43.54 | 9.77 | 0.19 | 1.896 | 1.81 |
+| **`detect_cpu`** (8 threads) | **95.932** | 67.41 | 10.38 | 1.43 | 1.705 | 1.87 |
+| **`detect_cpu`** (1 thread) | **106.634** | 43.54 | 9.77 | 0.19 | 1.896 | 1.81 |
 | **`detect`** | **113.122** | 15.90 | 50.23 | 0.28 | 2.011 | 1.93 |
 
 We measured [elapsed time](results/steps.csv) from just before `srun` to its return, including MATLAB startup and shutdown, reading SST, detecting MHWs and saving the event catalogues. We first summed the block times within each task, then took the mean across concurrent tasks for the **Read**, **Detect** and **Save** columns. These three averages do not sum to the elapsed time. The read timer includes unpacking SST and finding ocean cells. The save timer covers the event MAT file. [Allocated core hours](results/timings.csv) are 64 times the step duration in hours. [Max RSS](results/slurm.csv) is Slurm’s largest recorded resident memory of an individual task in each step.
 
-With 64 tasks, mean detection time decreased from **50.23 s** for `detect` to **9.77 s** for `detect_mex`. Mean reading time increased from 15.90 to 43.54 s. For the complete job step, eight tasks with eight MEX threads each gave the shortest time in this run, **15.2% less** than `detect`. File system load, caching and the cost of starting multiple MATLAB sessions can affect this comparison.
+With 64 tasks, mean detection time decreased from **50.23 s** for `detect` to **9.77 s** for `detect_cpu`. Mean reading time increased from 15.90 to 43.54 s. For the complete job step, eight tasks with eight MEX threads each gave the shortest time in this run, **15.2% less** than `detect`. File system load, caching and the cost of starting multiple MATLAB sessions can affect this comparison.
 
 The common preparation job took 249 s and the one-block check including compilation took 34 s. The detection job waited 124 s for its dependencies and started in the same second that it became eligible. The three steps shared this allocation. Slurm reported 64 CPUs in every step, including the step that changed the request to eight CPUs per task. Comparing the catalogues and assembling the maps took another 63 s. We exclude these common steps from the table above.
 
@@ -87,8 +87,8 @@ We prepared the SST again in an empty folder and repeated the comparison on anot
 
 | Method | Elapsed (s) | Read (s) | Detect (s) | Save (s) | Allocated core hours | Max RSS per task (GiB) |
 |---|---:|---:|---:|---:|---:|---:|
-| **`detect_mex`** (1 thread) | **88.473** | 25.98 | 10.35 | 0.21 | 1.573 | 1.80 |
-| **`detect_mex`** (8 threads) | **115.010** | 84.42 | 10.29 | 1.14 | 2.045 | 1.87 |
+| **`detect_cpu`** (1 thread) | **88.473** | 25.98 | 10.35 | 0.21 | 1.573 | 1.80 |
+| **`detect_cpu`** (8 threads) | **115.010** | 84.42 | 10.29 | 1.14 | 2.045 | 1.87 |
 | **`detect`** | **121.607** | 21.46 | 49.99 | 0.17 | 2.162 | 1.94 |
 
 This time, 64 tasks with one MEX thread each finished first. For the same configuration, mean reading time per task fell from 43.54 to 25.98 s. With eight tasks it increased from 67.41 to 84.42 s. Mean detection time for both MEX configurations remained close to 10 s. It is worth trying both ways of submitting the jobs on your own cluster.

@@ -1,6 +1,6 @@
-function varargout = detectc_mex(varargin)
-%DETECTC_MEX Detect marine heatwaves or cold spells with C++ MEX.
-%   [E,C,Q,A,K,B] = detectc_mex(X,T,C0,C1,D0,D1,Name,Value,...)
+function varargout = detectc_cpu(varargin)
+%DETECTC_CPU Detect marine heatwaves or cold spells with C++ MEX.
+%   [E,C,Q,A,K,B] = detectc_cpu(X,T,C0,C1,D0,D1,Name,Value,...)
 %   E is a per-grid cell array. Each nonempty cell has ten numeric columns.
 %   Run build_mhw_mex first. Use double baseline data and probabilities.
 %   'NumThreads' sets the maximum number of C++ threads (1 to 8, default 8).
@@ -26,6 +26,6 @@ function varargout = detectc_mex(varargin)
 %   Other defaults: WindowHalfWidth 5, smoothPercentileWidth 31,
 %   minDuration 5, maxGap 2 and BlockSize 1024. ClimTemp and ClimTime
 %   default to X and T. Request only E to omit full daily outputs.
-%   See also DETECT, DETECT_MEX, DETECTC, DETECTS, DETECTS_MEX, BUILD_MHW_MEX.
+%   See also DETECT, DETECT_CPU, DETECTC, DETECTS, DETECTS_CPU, BUILD_MHW_MEX.
 [varargout{1:nargout}] = mhw_detect_core('cell',8,varargin{:});
 end

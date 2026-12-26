@@ -7,13 +7,13 @@ setup_mhw
 timings = mhw_efficiency();       % Pure MATLAB, detect and detectc
 ```
 
-To include `detect_mex` and `detectc_mex`, [compile once](../README.md#build-and-verify-the-mex-version) and run the comparison. Set the optional second argument to change the number of repeats.
+To include `detect_cpu` and `detectc_cpu`, [compile once](../README.md#build-and-verify-the-mex-version) and run the comparison. Set the optional second argument to change the number of repeats.
 
 ```matlab
 timings = mhw_efficiency(true);   % Six configurations, five timed runs each
 ```
 
-The columns `detect_mex` and `detectc_mex` use eight threads. The two additional columns `detect_mex_1` and `detectc_mex_1` use one thread. This example runs both settings in the same MATLAB session, so please allow eight CPUs for the full comparison.
+The columns `detect_cpu` and `detectc_cpu` use eight threads. The two additional columns `detect_cpu_1` and `detectc_cpu_1` use one thread. This example runs both settings in the same MATLAB session, so please allow eight CPUs for the full comparison.
 
 Each function receives the same SST and returns all five scientific outputs. The first call per configuration warms up MATLAB and checks the result. The benchmark rotates function order and reports medians over five measured runs. Data loading and validation are outside the timer. Report the MATLAB version and platform with timings.
 
@@ -35,11 +35,11 @@ assert(height(E)==70097)
 With MEX available, compare both layouts with their pure MATLAB equivalents. The native table writer emits rows in the same order. The timing example reports any [rounding differences in intensity](../docs/detection.md#comparing-the-results) during the warm-up. The two MEX thread settings should give exactly the same results.
 
 ```matlab
-E_mex = detect_mex(sst,t,dates{:});
-G_mex = detectc_mex(sst,t,dates{:});
+E_mex = detect_cpu(sst,t,dates{:});
+G_mex = detectc_cpu(sst,t,dates{:});
 assert(mhw_event_match(E_mex,E) && mhw_event_match(G_mex,G))
-E1 = detect_mex(sst,t,dates{:},'NumThreads',1);
-G1 = detectc_mex(sst,t,dates{:},'NumThreads',1);
+E1 = detect_cpu(sst,t,dates{:},'NumThreads',1);
+G1 = detectc_cpu(sst,t,dates{:},'NumThreads',1);
 assert(isequaln(E1,E_mex) && isequaln(G1,G_mex))
 ```
 
@@ -49,7 +49,7 @@ Timing depends on the grid, event count and output size. For a [single CPU per j
 
 ```matlab
 detector = @detect;       % Pure MATLAB (default)
-% detector = @detect_mex; % C++ MEX, up to eight threads
+% detector = @detect_cpu; % C++ MEX, up to eight threads
 events = detector(sst,t,dates{:},'Event','both');
 disp([height(events.MHW),height(events.MCS)])
 ```

@@ -23,6 +23,6 @@ function varargout = detect(varargin)
 %   Other defaults: WindowHalfWidth 5, smoothPercentileWidth 31,
 %   minDuration 5, maxGap 2 and BlockSize 1024. ClimTemp and ClimTime
 %   default to X and T. Request only E to omit full daily outputs.
-%   See also DETECT_MEX, DETECTC, DETECTC_MEX, DETECTS, DETECTS_MEX, BUILD_MHW_MEX.
+%   See also DETECT_CPU, DETECTC, DETECTC_CPU, DETECTS, DETECTS_CPU, BUILD_MHW_MEX.
 [varargout{1:nargout}] = mhw_detect_core('table',0,varargin{:});
 end

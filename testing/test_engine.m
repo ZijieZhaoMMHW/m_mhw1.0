@@ -10,7 +10,7 @@ x(1,2,1:7)=25;
 x(2,2,end-7:end)=2;
 a={x,t,t(1),t(end),t(31),t(end)};
 % Thread count only changes how sites are distributed among workers.
-for fn={@detect_mex,@detectc_mex,@detects_mex}
+for fn={@detect_cpu,@detectc_cpu,@detects_cpu}
     f=fn{1};
     for bad={0,-1,1.5,9,Inf,NaN,[],[1 8],'4',1+1i,sparse(1)}
         try
@@ -26,7 +26,7 @@ for method={'matlab','python'}
     opt={'Event','both','Threshold',[0.87 0.13],'percentile',method{1}, ...
         'minDuration',2,'maxGap',3,'BlockSize',11};
     compare([a opt]);
-    for fn={@detect_mex,@detectc_mex,@detects_mex}
+    for fn={@detect_cpu,@detectc_cpu,@detects_cpu}
         f=fn{1};
         [default{1:6}]=f(a{:},opt{:});
         for n=1:8
@@ -39,13 +39,13 @@ for method={'matlab','python'}
     end
     fprintf('PASS all three MEX functions, %s percentile, default and 1 to 8 threads\n',method{1});
     [E,C,Q,A,K,B]=detect(a{:},opt{:});
-    [U,D,P,V,L,F]=detect_mex(a{:},opt{:},'Baseline',B);
+    [U,D,P,V,L,F]=detect_cpu(a{:},opt{:},'Baseline',B);
     assert(isequaln({E,C,Q,A,K,B},{U,D,P,V,L,F}));
-    [~,~,~,~,~,G]=detect_mex(a{:},opt{:});
+    [~,~,~,~,~,G]=detect_cpu(a{:},opt{:});
     assert(isequaln(E,detect(a{:},opt{:},'Baseline',G)));
     for count=1:4
         out=cell(1,count);
-        [out{:}]=detect_mex(a{:},opt{:},'Baseline',B);
+        [out{:}]=detect_cpu(a{:},opt{:},'Baseline',B);
         ref={E,C,Q,A};
         assert(isequaln(out,ref(1:count)));
     end
@@ -79,7 +79,7 @@ end
 
 function compare(args)
 [ref{1:6}]=detect(args{:});
-[actual{1:6}]=detect_mex(args{:});
+[actual{1:6}]=detect_cpu(args{:});
 if isstruct(ref{1})
     assert(isequaln(ref{1},actual{1}),'Different joint event tables.');
 else
@@ -93,8 +93,8 @@ for outputs={ref,actual}
     assert(isequaln(data{6}.mclim,data{2}) && isequaln(data{6}.m90,data{3}));
 end
 assert(isequaln(ref{6}.settings,actual{6}.settings),'Different baseline settings.');
-assert(isequaln(actual{1},detect_mex(args{:})));
+assert(isequaln(actual{1},detect_cpu(args{:})));
 g=detectc(args{:});
-h=detectc_mex(args{:});
+h=detectc_cpu(args{:});
 assert(isequaln(g,h) || mhw_event_match(g,h),'Different events by grid point.');
 end

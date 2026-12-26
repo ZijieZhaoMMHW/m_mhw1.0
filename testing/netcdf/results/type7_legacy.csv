@@ -1,9 +1,9 @@
 function,event,threads,probability,count,events_equal,clim_equal,threshold_equal,daily_intensity_equal,daily_category_equal
-detect_mex,MHW,1,0.90,70777,1,1,1,1,1
-detect_mex,MHW,8,0.90,70777,1,1,1,1,1
-detect_mex,MCS,1,0.10,34751,1,1,1,1,1
-detect_mex,MCS,8,0.10,34751,1,1,1,1,1
-detectc_mex,MHW,1,0.90,70777,1,1,1,1,1
-detectc_mex,MHW,8,0.90,70777,1,1,1,1,1
-detectc_mex,MCS,1,0.10,34751,1,1,1,1,1
-detectc_mex,MCS,8,0.10,34751,1,1,1,1,1
+detect_cpu,MHW,1,0.90,70777,1,1,1,1,1
+detect_cpu,MHW,8,0.90,70777,1,1,1,1,1
+detect_cpu,MCS,1,0.10,34751,1,1,1,1,1
+detect_cpu,MCS,8,0.10,34751,1,1,1,1,1
+detectc_cpu,MHW,1,0.90,70777,1,1,1,1,1
+detectc_cpu,MHW,8,0.90,70777,1,1,1,1,1
+detectc_cpu,MCS,1,0.10,34751,1,1,1,1,1
+detectc_cpu,MCS,8,0.10,34751,1,1,1,1,1

@@ -25,13 +25,13 @@ for rule={'matlab','python'}
         clear daily
         for n=[1 8]
             native=[opts {'NumThreads',n}];
-            [out{1:6}]=detect_mex(args{:},native{:});
+            [out{1:6}]=detect_cpu(args{:},native{:});
             compare(log,rule{1},mode{1},'table',n,ref,out);
             clear out
-            assert(isequaln(ref{1},detect_mex(args{:},native{:},'Baseline',ref{6})));
+            assert(isequaln(ref{1},detect_cpu(args{:},native{:},'Baseline',ref{6})));
             % Daily series have no catalogue. Check them outside the timers.
-            assert(isequaln(detects_mex(args{:},native{:}),ref{4}));
-            [out{1:6}]=detects_mex(args{:},native{:},'BlockSize',317);
+            assert(isequaln(detects_cpu(args{:},native{:}),ref{4}));
+            [out{1:6}]=detects_cpu(args{:},native{:},'BlockSize',317);
             assert(isequaln(out{1},[]));
             eq=cellfun(@isequaln,ref(2:6),out(2:6));
             assert(all(eq),'Daily outputs changed.');
@@ -41,7 +41,7 @@ for rule={'matlab','python'}
         clear ref
         [ref{1:6}]=detectc(args{:},opts{:});
         for n=[1 8]
-            [out{1:6}]=detectc_mex(args{:},opts{:},'NumThreads',n,'BlockSize',317);
+            [out{1:6}]=detectc_cpu(args{:},opts{:},'NumThreads',n,'BlockSize',317);
             compare(log,rule{1},mode{1},'cell',n,ref,out);
             assert(isequaln(out{1},detectc(args{:},opts{:},'Baseline',out{6})));
             clear out

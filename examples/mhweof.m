@@ -5,7 +5,7 @@
 % We use pure MATLAB by default. To use C++ MEX, run build_mhw_mex
 % once, comment out the first line below and uncomment the second one.
 detector = @detects;       % Pure MATLAB
-% detector = @detects_mex; % C++ MEX, up to eight threads
+% detector = @detects_cpu; % C++ MEX, up to eight threads
 
 %% 1. Loading data
 

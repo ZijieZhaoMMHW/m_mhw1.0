@@ -10,7 +10,7 @@ If you have used [`v1.0-legacy`](https://github.com/ZijieZhaoMMHW/m_mhw1.0/tree/
 [E,C,Q,A,K,B] = detect(temp,time,cli_start,cli_end,mhw_start,mhw_end);
 ```
 
-Replace `detect` with `detect_mex`, `detectc` or `detectc_mex` to change the implementation or event output format. For daily intensity alone, use [`detects` or `detects_mex`](#daily-intensity-without-an-event-table). All six functions share the [MATLAB interface](../m_mhw/private/mhw_detect_core.m). The compiled functions run the [native detector](../m_mhw/src/mhw_engine_mex.cpp).
+Replace `detect` with `detect_cpu`, `detectc` or `detectc_cpu` to change the implementation or event output format. For daily intensity alone, use [`detects` or `detects_cpu`](#daily-intensity-without-an-event-table). All six functions share the [MATLAB interface](../m_mhw/private/mhw_detect_core.m). The compiled functions run the [native detector](../m_mhw/src/mhw_engine_mex.cpp).
 
 - `temp` has dimensions x × y × day. For a single site use `reshape(sst,1,1,[])`. Use NaN for missing values.
 - `time` is a contiguous sequence of daily MATLAB serial dates. Each date has one temperature slice. Keep a NaN slice for a missing day.
@@ -40,12 +40,12 @@ A table with no events still has the ten columns below. Cell matrices use the sa
 
 ## Daily intensity without an event table
 
-Here we use [`detects`](../m_mhw/detects.m) or [`detects_mex`](../m_mhw/detects_mex.m) to calculate `mhw_ts` directly. Both apply the same thresholds, minimum duration and gap joining as `detect`. Neither builds an event catalogue or calculates peak, mean, standard deviation or cumulative intensity for each event.
+Here we use [`detects`](../m_mhw/detects.m) or [`detects_cpu`](../m_mhw/detects_cpu.m) to calculate `mhw_ts` directly. Both apply the same thresholds, minimum duration and gap joining as `detect`. Neither builds an event catalogue or calculates peak, mean, standard deviation or cumulative intensity for each event.
 
 ```matlab
 [sst,t,dates] = mhw_sample();
 detector = @detects;       % Pure MATLAB
-% detector = @detects_mex; % C++ MEX, up to eight threads
+% detector = @detects_cpu; % C++ MEX, up to eight threads
 mhw_ts = detector(sst,t,dates{:});
 mcs_ts = detector(sst,t,dates{:},'Event','MCS','Threshold',0.1);
 ```
@@ -108,7 +108,7 @@ Here we split the grid into spatial blocks and use one CPU for each job. Each gr
 ```matlab
 [sst,t,dates] = mhw_sample();
 temp = sst(:,1:4,:);   % Here we use the first four rows of latitude
-mhw_ts = detects_mex(temp,t,dates{:},'NumThreads',1);
+mhw_ts = detects_cpu(temp,t,dates{:},'NumThreads',1);
 ```
 
 For large NetCDF files we could read just the grid points assigned to each job and save the results in separate files. On a cluster, compile the MEX once for the target platform before submitting the jobs. Start MATLAB with `-singleCompThread` for a one-CPU job and pass `'NumThreads',1` to each MEX call. The MATLAB setting controls MATLAB computations. The MEX uses its own C++ threads and does not read the PBS or Slurm allocation.
@@ -116,12 +116,12 @@ For large NetCDF files we could read just the grid points assigned to each job a
 The maximum number of workers is the smallest of `NumThreads`, `BlockSize` and the number of grid points. With one thread the caller does all the work. There is no need to reduce `BlockSize` or recompile when changing the thread count. Here we reuse the same baseline with different thread counts on a machine with eight CPUs available.
 
 ```matlab
-[MHW,~,~,~,~,B] = detect_mex(temp,t,dates{:},'NumThreads',1);
-MHW8 = detect_mex(temp,t,dates{:},'Baseline',B,'NumThreads',8);
+[MHW,~,~,~,~,B] = detect_cpu(temp,t,dates{:},'NumThreads',1);
+MHW8 = detect_cpu(temp,t,dates{:},'Baseline',B,'NumThreads',8);
 assert(isequaln(MHW,MHW8))
 ```
 
-`detectc_mex` accepts the same option for cell output. Omit `NumThreads` when calling the pure MATLAB functions.
+`detectc_cpu` accepts the same option for cell output. Omit `NumThreads` when calling the pure MATLAB functions.
 
 ## Comparing the results
 
@@ -130,7 +130,7 @@ Do we get the same events? Here we compare the two tables for a single tail.
 ```matlab
 [sst,t,dates] = mhw_sample();
 E = detect(sst,t,dates{:});
-E8 = detect_mex(sst,t,dates{:});
+E8 = detect_cpu(sst,t,dates{:});
 [same,delta] = mhw_event_match(E,E8);
 assert(same)
 disp(delta)

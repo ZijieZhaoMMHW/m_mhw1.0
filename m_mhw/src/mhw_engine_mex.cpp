@@ -431,7 +431,7 @@ void run(const Plan& p,Output& out,const T* observations) {
 
 void mexFunction(int nlhs,mxArray* out[],int nrhs,const mxArray* in[]) {
     if (nlhs<1 || nlhs>5 || nrhs!=9)
-        mexErrMsgIdAndTxt("m_mhw:MexArguments","Use detect_mex, detectc_mex or detects_mex.");
+        mexErrMsgIdAndTxt("m_mhw:MexArguments","Use detect_cpu, detectc_cpu or detects_cpu.");
     try {
         const Plan p(in);
         Output result(p,nlhs,out);

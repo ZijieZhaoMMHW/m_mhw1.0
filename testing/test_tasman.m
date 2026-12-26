@@ -9,9 +9,9 @@ assert(height(H)==70097 && height(L)==34414 && isequaln(C,D));
 [gridH{1:5}] = detectc_reference(a{:});
 [gridL{1:5}] = detectc_reference(a{:},cold{:});
 fprintf('Reference: %d warm and %d cold events.\n',height(H),height(L));
-tables = {@detect,@detect_mex};
-cells = {@detectc,@detectc_mex};
-series = {@detects,@detects_mex};
+tables = {@detect,@detect_cpu};
+cells = {@detectc,@detectc_cpu};
+series = {@detects,@detects_cpu};
 for i=1:1+double(includeMex)
     tableFn = tables{i}; cellFn = cells{i};
     [e,c,q,x,k,b] = tableFn(a{:},'Event','both','BlockSize',317);

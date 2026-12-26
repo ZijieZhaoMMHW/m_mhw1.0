@@ -17,6 +17,6 @@ function varargout = detects(varargin)
 %   Inputs and settings are the same as for detect, including 'Baseline',
 %   'percentile','python' and 'Event','both' (warm first, cold second
 %   along dimension four). For MCSs use 'Event','MCS','Threshold',0.1.
-%   See also DETECTS_MEX, DETECT, DETECTC, MHW_SAMPLE.
+%   See also DETECTS_CPU, DETECT, DETECTC, MHW_SAMPLE.
 [varargout{1:nargout}] = mhw_detect_core('series',0,varargin{:});
 end

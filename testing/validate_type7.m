@@ -8,7 +8,7 @@ assert(isequal(size(x),[32 32 12784]) && nnz(isfinite(x(:,:,1)))==941);
 assert(t(1)==datenum(1982,1,1) && t(end)==datenum(2016,12,31) && all(diff(t)==1));
 args = {x,t,t(1),datenum(2005,12,31),datenum(1993,1,1),t(end),'percentile','python'};
 ref = {@detect_reference,@detectc_reference};
-current = {@detect_mex,@detectc_mex};
+current = {@detect_cpu,@detectc_cpu};
 events = {'MHW','MCS'};
 p = [0.90 0.10];
 if ~isfolder(dest), mkdir(dest); end

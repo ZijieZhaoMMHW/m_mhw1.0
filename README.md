@@ -8,14 +8,14 @@
 >
 > - We sped up the **pure MATLAB** functions and added [**C++ MEX** versions](#choose-a-version) with [1 to 8 threads](#choosing-the-number-of-threads) (default 8).
 > - Both versions support [MATLAB and Python percentiles](#percentile-options). We can now [detect MHWs and MCSs in one call](docs/detection.md#shared-baseline-and-joint-detection) and reuse the climatology and thresholds.
-> - Only need `mhw_ts`? Use [**`detects`** or **`detects_mex`**](#daily-intensity-without-an-event-table) to return daily intensity without computing event statistics.
-> - In our [global OISST example on UCI HPC3](#global-marine-heatwave-detection-on-uci-hpc3), we detected **65,769,177 MHWs** in 42 years of daily SST. With 64 CPUs and prepared spatial blocks, **`detect_mex`** took **88–115 s** across two runs and two ways of sharing the CPUs.
+> - Only need `mhw_ts`? Use [**`detects`** or **`detects_cpu`**](#daily-intensity-without-an-event-table) to return daily intensity without computing event statistics.
+> - In our [global OISST example on UCI HPC3](#global-marine-heatwave-detection-on-uci-hpc3), we detected **65,769,177 MHWs** in 42 years of daily SST. With 64 CPUs and prepared spatial blocks, **`detect_cpu`** took **88–115 s** across two runs and two ways of sharing the CPUs.
 
 Detect marine heatwaves (MHWs) and marine cold spells (MCSs) in daily temperature records, from one site to a spatial grid. Both versions use the same calendar, event definitions and output formats.
 
 [Download ZIP](https://github.com/ZijieZhaoMMHW/m_mhw1.0/archive/refs/heads/master.zip) · [Quick start](examples/quick_start.md) · [Examples](#examples-and-analysis) · [Global OISST on HPC3](#global-marine-heatwave-detection-on-uci-hpc3) · [Detection options and outputs](docs/detection.md) · [Percentile options](#percentile-options) · [Performance and accuracy](#performance-and-accuracy) · [Change history](docs/Changing_History.md) · [Earlier version](#using-the-earlier-version)
 
-Here we detected **70,097 MHWs** with **`detect_mex`** in **0.5515 s on one thread** and **0.2131 s on eight threads**, including the NetCDF read. With the same Type 5 percentile on the Tasmanian grid, the eight-thread MEX was **5.94×** as fast as pure MATLAB **`detect`** and **31.63×** as fast as the original [m_mhw1.0 (v1.0-legacy)](https://github.com/ZijieZhaoMMHW/m_mhw1.0/tree/v1.0-legacy) `detect`.
+Here we detected **70,097 MHWs** with **`detect_cpu`** in **0.5515 s on one thread** and **0.2131 s on eight threads**, including the NetCDF read. With the same Type 5 percentile on the Tasmanian grid, the eight-thread MEX was **5.94×** as fast as pure MATLAB **`detect`** and **31.63×** as fast as the original [m_mhw1.0 (v1.0-legacy)](https://github.com/ZijieZhaoMMHW/m_mhw1.0/tree/v1.0-legacy) `detect`.
 
 [![Median time and range of three runs on the same NetCDF file, from fastest to slowest. The current MEX and pure MATLAB functions are in bold.](figures/netcdf_performance.png)](#performance-and-accuracy)
 
@@ -28,7 +28,7 @@ We timed all methods on the same 941 ocean cells on an Apple M4. Percentile rule
 | Version | Event table | Events by grid cell | Daily intensity only | Requirements |
 |---|---|---|---|---|
 | Pure MATLAB | [`detect`](m_mhw/detect.m) | [`detectc`](m_mhw/detectc.m) | [`detects`](m_mhw/detects.m) | MATLAB, no compiler |
-| MATLAB + C++ MEX | [`detect_mex`](m_mhw/detect_mex.m) | [`detectc_mex`](m_mhw/detectc_mex.m) | [`detects_mex`](m_mhw/detects_mex.m) | Compile once. [1 to 8 threads](#choosing-the-number-of-threads), default 8 |
+| MATLAB + C++ MEX | [`detect_cpu`](m_mhw/detect_cpu.m) | [`detectc_cpu`](m_mhw/detectc_cpu.m) | [`detects_cpu`](m_mhw/detects_cpu.m) | Compile once. [1 to 8 threads](#choosing-the-number-of-threads), default 8 |
 
 Firstly, start MATLAB in the folder containing [setup_mhw.m](setup_mhw.m) and run the two lines below. The [quick start](examples/quick_start.m) runs with pure MATLAB by default. It needs no compiler, mapping package or Parallel Computing Toolbox. Use the Statistics and Machine Learning Toolbox for MATLAB R2020a and the reference tests.
 
@@ -39,7 +39,7 @@ quick_start
 
 Run `setup_mhw` once per MATLAB session. It adds [m_mhw](m_mhw) and [examples](examples) to the MATLAB path. You can then change to your own working folder and use `detect` as before.
 
-The [sample SST](data) covers eastern Tasmania (147–155°E, 45–37°S) from 1982 to 2016. With a 1982–2005 baseline and detection over 1993–2016, `detect` and `detect_mex` both return **70,097 heatwaves** and **34,414 cold spells**.
+The [sample SST](data) covers eastern Tasmania (147–155°E, 45–37°S) from 1982 to 2016. With a 1982–2005 baseline and detection over 1993–2016, `detect` and `detect_cpu` both return **70,097 heatwaves** and **34,414 cold spells**.
 
 ### Using the earlier version
 
@@ -53,7 +53,7 @@ Each of the seven local detection examples has one script. Leave one assignment 
 
 ```matlab
 detector = @detect;       % Pure MATLAB (default)
-% detector = @detect_mex; % C++ MEX, up to eight threads
+% detector = @detect_cpu; % C++ MEX, up to eight threads
 
 [sst,t,dates] = mhw_sample();
 [events,clim,threshold] = detector(sst,t,dates{:},'Event','both');
@@ -64,12 +64,12 @@ The [quick start guide](examples/quick_start.md) shows direct calls, detection o
 
 ### Daily intensity without an event table
 
-What if we only need `mhw_ts`? Here we use `detects` or `detects_mex`, as in the examples on [seasonality](examples/seasonality.md), [annual MHW days](examples/mhweof.md) and [annual cumulative intensity](examples/mhweof_int.md).
+What if we only need `mhw_ts`? Here we use `detects` or `detects_cpu`, as in the examples on [seasonality](examples/seasonality.md), [annual MHW days](examples/mhweof.md) and [annual cumulative intensity](examples/mhweof_int.md).
 
 ```matlab
 [sst,t,dates] = mhw_sample();
 detector = @detects;       % Pure MATLAB
-% detector = @detects_mex; % C++ MEX, up to eight threads
+% detector = @detects_cpu; % C++ MEX, up to eight threads
 mhw_ts = detector(sst,t,dates{:});
 ```
 
@@ -84,7 +84,7 @@ setup_mhw
 build_mhw_mex
 [sst,t,dates] = mhw_sample();
 MHW = detect(sst,t,dates{:});
-E = detect_mex(sst,t,dates{:});
+E = detect_cpu(sst,t,dates{:});
 [same,delta] = mhw_event_match(E,MHW);
 assert(same)
 disp(delta)
@@ -106,9 +106,9 @@ All three MEX functions use up to **8 threads** by default. What if we submit a 
 
 ```matlab
 [sst,t,dates] = mhw_sample();
-MHW = detect_mex(sst,t,dates{:},'NumThreads',1);
-MHW_cell = detectc_mex(sst,t,dates{:},'NumThreads',1);
-mhw_ts = detects_mex(sst,t,dates{:},'NumThreads',1);
+MHW = detect_cpu(sst,t,dates{:},'NumThreads',1);
+MHW_cell = detectc_cpu(sst,t,dates{:},'NumThreads',1);
+mhw_ts = detects_cpu(sst,t,dates{:},'NumThreads',1);
 ```
 
 Use any integer from 1 to 8. We can change the number of threads between calls without recompiling. For a one-CPU job, start MATLAB with `-singleCompThread` as well. See [running several jobs](docs/detection.md#running-several-jobs) for spatial subsets and baseline reuse. In the [global example](examples/global_mhw_hpc/README.md) we compare 64 tasks using one CPU each with eight tasks using eight CPUs each.
@@ -120,8 +120,8 @@ All six functions default to `'percentile','matlab'` (Type 5). Use `'percentile'
 ```matlab
 [sst,t,dates] = mhw_sample();
 opts = {'percentile','python','Threshold',0.90};
-[events,clim,p90] = detect_mex(sst,t,dates{:},opts{:});
-[byCell,~,p90cell] = detectc_mex(sst,t,dates{:},opts{:});
+[events,clim,p90] = detect_cpu(sst,t,dates{:},opts{:});
+[byCell,~,p90cell] = detectc_cpu(sst,t,dates{:},opts{:});
 assert(isequaln(p90,p90cell))
 ```
 
@@ -129,31 +129,31 @@ For cold spells use `'Event','MCS','Threshold',0.10,'percentile','python'`. For 
 
 Type 7 linearly interpolates at the one-based position `1 + (n - 1) * p` among the `n` sorted, nonmissing samples. This option changes only how the threshold is calculated. Both rules include days exactly at the threshold (SST ≥ P90 for heatwaves and SST ≤ P10 for cold spells at the settings above).
 
-On the Tasmanian grid, we [checked `detect_mex` and `detectc_mex` against the original MATLAB functions](testing/netcdf/results/type7_legacy.csv) with `'percentile','python'` at 1 and 8 threads. All five original outputs matched exactly for **70,777 heatwaves** and **34,751 cold spells**, including the full threshold fields and daily grids.
+On the Tasmanian grid, we [checked `detect_cpu` and `detectc_cpu` against the original MATLAB functions](testing/netcdf/results/type7_legacy.csv) with `'percentile','python'` at 1 and 8 threads. All five original outputs matched exactly for **70,777 heatwaves** and **34,751 cold spells**, including the full threshold fields and daily grids.
 
 ## Performance and accuracy
 
 Each run read the same `tasman.nc` (32 × 32 cells, 941 ocean cells, 12,784 daily SST fields from 1982–2016), computed a fresh 1982–2005 climatology and detected heatwaves in 1993–2016. We used P90, an 11-day sampling window, 31-day smoothing, a five-day minimum and a two-day maximum gap. After warm-up, we timed each workflow from opening the file to obtaining the event catalogue with categories.
 
-We exclude `detects` and `detects_mex` from the timings since they skip the event catalogue and its statistics.
+We exclude `detects` and `detects_cpu` from the timings since they skip the event catalogue and its statistics.
 
 We rank [all 19 configurations](testing/netcdf/README.md#observed-results) from fastest to slowest using the unrounded median. Bold names and times highlight the current `m_mhw` functions. In the figure, `m_mhw1.0 detect` and `m_mhw1.0 detectc` refer to [the earlier version](https://github.com/ZijieZhaoMMHW/m_mhw1.0/tree/v1.0-legacy). The [MATLAB script](testing/netcdf/scripts/plot_performance.m) plots the median and range of the three runs on a logarithmic time axis.
 
-Here we use `'NumThreads',1` and `'NumThreads',8` for **`detect_mex`** and **`detectc_mex`**. We repeated the MATLAB measurements, including the original release, and kept the previous Python and R measurements on the same file.
+Here we use `'NumThreads',1` and `'NumThreads',8` for **`detect_cpu`** and **`detectc_cpu`**. We repeated the MATLAB measurements, including the original release, and kept the previous Python and R measurements on the same file.
 
 | Implementation | Percentile or mode | Median of 3 runs (s) | Heatwaves |
 |---|---|---:|---:|
 | [marine-extremes](https://github.com/Radianjayjay/marine-extremes) (8 threads) | `standard` | 0.1605 | 70,777 |
 | [marine-extremes](https://github.com/Radianjayjay/marine-extremes) (8 threads) | `m_mhw` | 0.1948 | 70,097 |
-| **`detectc_mex` (8 threads)** | Type 5 | **0.2084** | 70,097 |
-| **`detect_mex` (8 threads)** | Type 7 | **0.2131** | 70,777 |
-| **`detect_mex` (8 threads)** | Type 5 | **0.2131** | 70,097 |
+| **`detectc_cpu` (8 threads)** | Type 5 | **0.2084** | 70,097 |
+| **`detect_cpu` (8 threads)** | Type 7 | **0.2131** | 70,777 |
+| **`detect_cpu` (8 threads)** | Type 5 | **0.2131** | 70,097 |
 | [marine-extremes](https://github.com/Radianjayjay/marine-extremes) (1 thread) | `standard` | 0.3702 | 70,777 |
 | [heatwave3](https://github.com/robwschlegel/heatwave3) (8 threads) | Gridded, includes NetCDF writes | 0.4367 | 70,768 |
 | [marine-extremes](https://github.com/Radianjayjay/marine-extremes) (1 thread) | `m_mhw` | 0.4814 | 70,097 |
-| **`detectc_mex` (1 thread)** | Type 5 | **0.5463** | 70,097 |
-| **`detect_mex` (1 thread)** | Type 5 | **0.5515** | 70,097 |
-| **`detect_mex` (1 thread)** | Type 7 | **0.5677** | 70,777 |
+| **`detectc_cpu` (1 thread)** | Type 5 | **0.5463** | 70,097 |
+| **`detect_cpu` (1 thread)** | Type 5 | **0.5515** | 70,097 |
+| **`detect_cpu` (1 thread)** | Type 7 | **0.5677** | 70,777 |
 | **Pure MATLAB `detectc`** | Type 5 | **1.1681** | 70,097 |
 | **Pure MATLAB `detect`** | Type 5 | **1.2654** | 70,097 |
 | **Pure MATLAB `detect`** | Type 7 | **1.4468** | 70,777 |
@@ -167,7 +167,7 @@ Here we use `'NumThreads',1` and `'NumThreads',8` for **`detect_mex`** and **`de
 
 ### Agreement between catalogues
 
-- With MATLAB R2020a on our Mac, pure MATLAB and MEX matched exactly on [all six outputs](testing/netcdf/results/full_outputs.csv) across 24 combinations of MEX thread count (1 or 8), percentile rule, output layout and event selection (warm, cold or both). All 12 additional checks of `detects_mex` also matched the daily outputs of `detect`.
+- With MATLAB R2020a on our Mac, pure MATLAB and MEX matched exactly on [all six outputs](testing/netcdf/results/full_outputs.csv) across 24 combinations of MEX thread count (1 or 8), percentile rule, output layout and event selection (warm, cold or both). All 12 additional checks of `detects_cpu` also matched the daily outputs of `detect`.
 - Type 7 matched all 70,777 heatwaves from Oliver's [marineHeatWaves](https://github.com/ecjoliver/marineHeatWaves) by cell, onset, end and category. The largest absolute peak intensity difference was below 2 × 10⁻¹⁴ °C.
 - Changing from Type 5 to Type 7 changed which events qualified. The two catalogues shared 64,817 heatwaves with identical cells and dates. The corresponding [marine-extremes](https://github.com/Radianjayjay/marine-extremes) modes matched all cell and date pairs for each rule.
 - [heatwaveR](https://github.com/robwschlegel/heatwaveR) and [heatwave3](https://github.com/robwschlegel/heatwave3) agreed on all 70,768 heatwaves by cell, dates and category. Of these, 70,394 matched Oliver's results by cell and dates.
@@ -195,8 +195,8 @@ Here we detected **65,769,177 MHWs at 691,150 ocean grid points** using daily 0.
 
 | Function | Tasks × CPUs per task | First run (s) | Second run (s) | MHWs per run |
 |---|---:|---:|---:|---:|
-| **`detect_mex`** (8 threads) | 8 × 8 | **95.932** | 115.010 | 65,769,177 |
-| **`detect_mex`** (1 thread) | 64 × 1 | 106.634 | **88.473** | 65,769,177 |
+| **`detect_cpu`** (8 threads) | 8 × 8 | **95.932** | 115.010 | 65,769,177 |
+| **`detect_cpu`** (1 thread) | 64 × 1 | 106.634 | **88.473** | 65,769,177 |
 | **`detect`** | 64 × 1 | 113.122 | 121.607 | 65,769,177 |
 
 All three runs matched by grid point, onset, end, duration, peak intensity and category. Both MEX runs agreed exactly on all ten fields. Three intensity statistics differed slightly between MATLAB and MEX. The largest absolute difference in mean intensity was about 1.24 × 10⁻¹⁴ °C.
