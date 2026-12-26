@@ -1,4 +1,4 @@
-# Compare pure MATLAB with C++ MEX using one and eight threads
+# Compare pure MATLAB with C++ MEX
 
 Firstly, run [setup_mhw](../setup_mhw.m) from the toolbox root. The [benchmark](mhw_efficiency.m) loads daily SST off eastern Tasmania from 1982 through 2016. It uses the 1982–2005 climatology and detects events in 1993–2016. No mapping package is needed.
 

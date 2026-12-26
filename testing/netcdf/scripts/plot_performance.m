@@ -19,16 +19,11 @@ method_used={
     'mex1c'           'detectc_mex'        'Type 5, 1 thread'
     'mex7'            'detect_mex'         'Type 7, 8 threads'
     'mex7_1'          'detect_mex'         'Type 7, 1 thread'
-    'pure'            'detect'             'Type 5, default'
-    'pure_1'          'detect'             'Type 5, 1 thread'
-    'purec'           'detectc'            'Type 5, default'
-    'purec_1'         'detectc'            'Type 5, 1 thread'
-    'pure7'           'detect'             'Type 7, default'
-    'pure7_1'         'detect'             'Type 7, 1 thread'
-    'old'             'm_mhw1.0 detect'    'Type 5, default'
-    'old_1'           'm_mhw1.0 detect'    'Type 5, 1 thread'
-    'oldc'            'm_mhw1.0 detectc'   'Type 5, default'
-    'oldc_1'          'm_mhw1.0 detectc'   'Type 5, 1 thread'
+    'pure'            'detect'             'Type 5'
+    'purec'           'detectc'            'Type 5'
+    'pure7'           'detect'             'Type 7'
+    'old'             'm_mhw1.0 detect'    'Type 5'
+    'oldc'            'm_mhw1.0 detectc'   'Type 5'
     'oliver'          'marineHeatWaves'    'Oliver, Python'
     'heatwaveR'       'heatwaveR'          'R, per cell'};
 [found,idx]=ismember(method_used(:,1),result.method);
@@ -40,9 +35,9 @@ n=height(result);
 
 %% 2. Visualizing the median and range of the three runs
 % Here we use a logarithmic scale as the time varies by almost three orders of magnitude.
-figure('color','w','pos',[20 20 1600 1240],...
+figure('color','w','pos',[20 20 1600 1020],...
     'defaultAxesFontUnits','pixels','defaultTextFontUnits','pixels');
-ax=axes('position',[.355 .046 .414 .857]);
+ax=axes('position',[.355 .056 .414 .826]);
 hold on
 set(ax,'xscale','log','xlim',[.1 200],'xtick',[.1 .3 1 3 10 30 100],...
     'xticklabel',{'0.1','0.3','1','3','10','30','100'},'ytick',[],...
@@ -86,16 +81,16 @@ for i=1:n
     text(1.52,y_here,events_here,'units','normalized','horiz','right','fontsize',26,'color',ink);
 end
 
-text(-.817,1.074,'Marine heatwave detection time','units','normalized',...
+text(-.817,1.093,'Marine heatwave detection time','units','normalized',...
     'fontsize',43,'fontweight','bold','color',ink);
-text(1.52,1.074,'Median (dot) and range (line) of three runs','units','normalized',...
+text(1.52,1.093,'Median (dot) and range (line) of three runs','units','normalized',...
     'horiz','right','fontsize',25,'color',ink);
-text(.5,1.029,'Elapsed time (s, log scale)','units','normalized','horiz','center',...
+text(.5,1.037,'Elapsed time (s, log scale)','units','normalized','horiz','center',...
     'fontsize',28,'fontweight','bold','color',ink);
-text(-.817,1.029,'Implementation','units','normalized','fontsize',28,'fontweight','bold','color',ink);
-text(-.375,1.029,'Configuration','units','normalized','fontsize',28,'fontweight','bold','color',ink);
-text(1.306,1.029,'Median (s)','units','normalized','horiz','right','fontsize',28,'fontweight','bold','color',ink);
-text(1.52,1.029,'MHWs','units','normalized','horiz','right','fontsize',28,'fontweight','bold','color',ink);
+text(-.817,1.037,'Implementation','units','normalized','fontsize',28,'fontweight','bold','color',ink);
+text(-.375,1.037,'Configuration','units','normalized','fontsize',28,'fontweight','bold','color',ink);
+text(1.306,1.037,'Median (s)','units','normalized','horiz','right','fontsize',28,'fontweight','bold','color',ink);
+text(1.52,1.037,'MHWs','units','normalized','horiz','right','fontsize',28,'fontweight','bold','color',ink);
 
 %% 3. Saving the figure
 set(gcf,'PaperPositionMode','auto','InvertHardcopy','off');

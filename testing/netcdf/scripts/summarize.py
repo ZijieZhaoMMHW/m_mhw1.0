@@ -9,16 +9,13 @@ import numpy as np
 src,dest=map(Path,sys.argv[1:3])
 dest.mkdir(exist_ok=True,parents=True)
 labels={
- 'old':'m_mhw1.0 detect (default)', 'oldc':'m_mhw1.0 detectc (default)',
- 'old_1':'m_mhw1.0 detect 1T', 'oldc_1':'m_mhw1.0 detectc 1T',
- 'pure':'m_mhw-dev detect (default)', 'purec':'m_mhw-dev detectc (default)',
- 'pure_1':'m_mhw-dev detect 1T', 'purec_1':'m_mhw-dev detectc 1T',
+ 'old':'m_mhw1.0 detect', 'oldc':'m_mhw1.0 detectc',
+ 'pure':'m_mhw-dev detect', 'purec':'m_mhw-dev detectc',
  'mex8':'m_mhw-dev detect_mex 8T', 'mex8c':'m_mhw-dev detectc_mex 8T',
  'mex1':'m_mhw-dev detect_mex 1T', 'mex1c':'m_mhw-dev detectc_mex 1T',
  'mex7':'m_mhw-dev detect_mex (percentile=python) 8T',
  'mex7_1':'m_mhw-dev detect_mex (percentile=python) 1T',
- 'pure7':'m_mhw-dev detect (percentile=python, default threads)',
- 'pure7_1':'m_mhw-dev detect (percentile=python) 1T',
+ 'pure7':'m_mhw-dev detect (percentile=python)',
  'mx_standard_1':'marine-extremes standard 1T','mx_standard_8':'marine-extremes standard 8T',
  'mx_m_mhw_1':'marine-extremes m_mhw 1T','mx_m_mhw_8':'marine-extremes m_mhw 8T',
  'hw3_1':'heatwave3 1T','hw3_8':'heatwave3 8T','heatwaveR':'heatwaveR',
@@ -27,8 +24,8 @@ runs=pd.concat([pd.read_csv(p) for p in sorted(src.glob('*_times.csv'))],ignore_
 assert set(runs.method)==set(labels),set(labels).symmetric_difference(runs.method)
 assert runs.groupby('method').run.apply(lambda g:sorted(g)==[1,2,3]).all()
 assert runs.groupby('method').events.nunique().eq(1).all()
-type5=['old','oldc','pure','purec','mex8','mex8c','old_1','oldc_1','pure_1','purec_1','mex1','mex1c']
-type7=['pure7','pure7_1','mex7','mex7_1']
+type5=['old','oldc','pure','purec','mex8','mex8c','mex1','mex1c']
+type7=['pure7','mex7','mex7_1']
 assert runs[runs.method.isin(type5)].equal_all_10_to_old.eq(1).all()
 summary=runs.groupby('method').agg(median_s=('seconds','median'),min_s=('seconds','min'),
  max_s=('seconds','max'),runs=('seconds','size'),events=('events','first'),

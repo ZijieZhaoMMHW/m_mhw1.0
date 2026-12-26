@@ -1,12 +1,12 @@
 # Same-file comparison on Tasmanian SST
 
-The benchmark measures wall time from opening one NetCDF file through obtaining the native event catalogue. Each configuration runs three times after warm-up and recomputes its own climatology. The table ranks all 24 configurations from fastest to slowest by unrounded median wall time. Bold names and times highlight the current m_mhw functions.
+The benchmark measures wall time from opening one NetCDF file through obtaining the native event catalogue. Each configuration runs three times after warm-up and recomputes its own climatology. The table ranks all 19 configurations from fastest to slowest by unrounded median wall time. Bold names and times highlight the current m_mhw functions.
 
 ## Observed results
 
-With one thread, **`detect_mex`** took **0.5515 s** and pure MATLAB **`detect`** took **2.2675 s** to find the same 70,097 MHWs. This includes the NetCDF read. Using eight threads reduced the time for **`detect_mex`** to **0.2131 s**, a speedup of **2.59×** over one thread. Switching from the default Type 5 to Type 7 changes the percentile interpolation. The comparison operators remain inclusive.
+Here **`detect_mex`** took **0.5515 s** with one thread and **0.2131 s** with eight threads to find the same 70,097 MHWs, including the NetCDF read. This gave a speedup of **2.59×**. Switching from the default Type 5 to Type 7 changes the percentile interpolation. The comparison operators remain inclusive.
 
-We repeated all 48 MATLAB trials, including the original [m_mhw1.0](https://github.com/ZijieZhaoMMHW/m_mhw1.0/tree/1341beb7f2a9fc1dbb9c0b2977a9c21be27ecd9c). We used `-singleCompThread` and `'NumThreads',1` for the single-thread comparison. With MATLAB's default computational thread limit of 10, we set `'NumThreads',8` for MEX. The 24 Python and R trials come from the earlier comparison on this machine using the same NetCDF file.
+We timed 33 runs of the current and original MATLAB functions, including the C++ MEX versions. For the one-thread MEX runs we started MATLAB with `-singleCompThread` and used `'NumThreads',1`. The 24 Python and R trials come from the earlier comparison on this machine using the same NetCDF file.
 
 | Configuration | Median (s) | Range (s) | Events |
 |---|---:|---:|---:|
@@ -21,25 +21,20 @@ We repeated all 48 MATLAB trials, including the original [m_mhw1.0](https://gith
 | **m_mhw-dev `detectc_mex` (Type 5, 1 thread)** | **0.5463** | 0.5365 – 0.5507 | 70,097 |
 | **m_mhw-dev `detect_mex` (Type 5, 1 thread)** | **0.5515** | 0.5340 – 0.5591 | 70,097 |
 | **m_mhw-dev `detect_mex` (Type 7, 1 thread)** | **0.5677** | 0.5630 – 0.5700 | 70,777 |
-| **m_mhw-dev `detectc` (Type 5, default)** | **1.1681** | 1.0483 – 1.3019 | 70,097 |
-| **m_mhw-dev `detect` (Type 5, default)** | **1.2654** | 0.9175 – 1.9080 | 70,097 |
-| **m_mhw-dev `detect` (Type 7, default)** | **1.4468** | 1.1790 – 1.6270 | 70,777 |
-| **m_mhw-dev `detect` (Type 5, 1 thread)** | **2.2675** | 2.2572 – 2.4262 | 70,097 |
+| **m_mhw-dev `detectc` (Type 5)** | **1.1681** | 1.0483 – 1.3019 | 70,097 |
+| **m_mhw-dev `detect` (Type 5)** | **1.2654** | 0.9175 – 1.9080 | 70,097 |
+| **m_mhw-dev `detect` (Type 7)** | **1.4468** | 1.1790 – 1.6270 | 70,777 |
 | [heatwave3](https://github.com/robwschlegel/heatwave3) gridded (1 thread) | 2.2811 | 2.2547 – 2.2876 | 70,768 |
-| **m_mhw-dev `detectc` (Type 5, 1 thread)** | **2.2832** | 2.2619 – 2.6696 | 70,097 |
-| **m_mhw-dev `detect` (Type 7, 1 thread)** | **2.4271** | 2.3321 – 2.5342 | 70,777 |
-| [m_mhw1.0](https://github.com/ZijieZhaoMMHW/m_mhw1.0/tree/1341beb7f2a9fc1dbb9c0b2977a9c21be27ecd9c) `detectc` (Type 5, default) | 6.5398 | 6.3189 – 7.1766 | 70,097 |
-| [m_mhw1.0](https://github.com/ZijieZhaoMMHW/m_mhw1.0/tree/1341beb7f2a9fc1dbb9c0b2977a9c21be27ecd9c) `detect` (Type 5, default) | 6.7409 | 6.4666 – 6.8227 | 70,097 |
-| [m_mhw1.0](https://github.com/ZijieZhaoMMHW/m_mhw1.0/tree/1341beb7f2a9fc1dbb9c0b2977a9c21be27ecd9c) `detectc` (Type 5, 1 thread) | 8.9195 | 8.5680 – 9.0121 | 70,097 |
-| [m_mhw1.0](https://github.com/ZijieZhaoMMHW/m_mhw1.0/tree/1341beb7f2a9fc1dbb9c0b2977a9c21be27ecd9c) `detect` (Type 5, 1 thread) | 8.9206 | 8.7916 – 9.1361 | 70,097 |
+| [m_mhw1.0](https://github.com/ZijieZhaoMMHW/m_mhw1.0/tree/1341beb7f2a9fc1dbb9c0b2977a9c21be27ecd9c) `detectc` (Type 5) | 6.5398 | 6.3189 – 7.1766 | 70,097 |
+| [m_mhw1.0](https://github.com/ZijieZhaoMMHW/m_mhw1.0/tree/1341beb7f2a9fc1dbb9c0b2977a9c21be27ecd9c) `detect` (Type 5) | 6.7409 | 6.4666 – 6.8227 | 70,097 |
 | Oliver's [marineHeatWaves](https://github.com/ecjoliver/marineHeatWaves) (sequential) | 128.8643 | 87.3461 – 154.0438 | 70,777 |
 | [heatwaveR](https://github.com/robwschlegel/heatwaveR) (sequential) | 131.2070 | 124.5580 – 140.7730 | 70,768 |
 
 Some Oliver runs overlapped development builds and validation. The same script took 87.00 s when run separately. See the [independent Python and R checks](#python-and-r-diagnostics) for the effect of the time array and a breakdown of the runtime.
 
-The complete table covers [24 configurations](results/summary.csv) and [72 trials](results/runs.csv). See the [same-cell event comparison](results/event_overlap.csv) and [all six MATLAB outputs](results/full_outputs.csv). For each of 24 combinations of thread count (1 or 8), event mode, catalogue layout and percentile, pure MATLAB and full MEX agreed exactly across all outputs on this system. Default settings recovered all 70,097 warm events and 34,414 cold events in the example. With Type 7, all 70,777 warm events agreed with Oliver's module in cell, start, end and category. Computed peak intensities differed by at most 2 × 10⁻¹⁴ °C.
+The complete table covers [19 configurations](results/summary.csv) and [57 trials](results/runs.csv). See the [same-cell event comparison](results/event_overlap.csv) and [all six MATLAB outputs](results/full_outputs.csv). For each of 24 combinations of MEX thread count (1 or 8), event mode, catalogue layout and percentile, pure MATLAB and full MEX agreed exactly across all outputs on this system. Default settings recovered all 70,097 warm events and 34,414 cold events in the example. With Type 7, all 70,777 warm events agreed with Oliver's module in cell, start, end and category. Computed peak intensities differed by at most 2 × 10⁻¹⁴ °C.
 
-The [validation script](scripts/validate_netcdf.m) also checks `detects` and `detects_mex` against the daily outputs of `detect` at 1 and 8 threads for each combination of event mode and percentile rule. All 12 checks passed. The `series` rows in [full_outputs.csv](results/full_outputs.csv) leave the three catalogue fields blank. These checks run separately from the timings. We exclude both functions from the ranking because they skip the event catalogue and its statistics.
+The [validation script](scripts/validate_netcdf.m) also checks `detects` and `detects_mex` against the daily outputs of `detect` with 1 and 8 MEX threads for each combination of event mode and percentile rule. All 12 checks passed. The `series` rows in [full_outputs.csv](results/full_outputs.csv) leave the three catalogue fields blank. These checks run separately from the timings. We exclude both functions from the ranking because they skip the event catalogue and its statistics.
 
 To plot all configurations shown in the [toolbox README](../../README.md), run [plot_performance.m](scripts/plot_performance.m) in MATLAB. It reads [summary.csv](results/summary.csv) and saves the [figure](../../figures/netcdf_performance.png).
 
@@ -66,7 +61,7 @@ for profile in standard m_mhw hw3; do
 done
 ```
 
-Start the following MATLAB section in `testing/netcdf` with MATLAB’s default thread settings. Use a fresh shell with the default thread environment after the Python and R runs. Use absolute paths for the two repositories. `dev` refers to the directory containing `setup_mhw.m`. `bench_matlab` makes local copies of the old entry points under unique names to isolate their private helpers. The table/cell comparison happens after the timers stop. Keep validation separate from timing.
+After the Python and R runs, open a fresh shell and start MATLAB in `testing/netcdf`. Here we time the original release, pure MATLAB and the eight-thread MEX functions. Use absolute paths for the two repositories. `dev` refers to the directory containing `setup_mhw.m`. `bench_matlab` makes local copies of the old entry points under unique names to isolate their private helpers. The table/cell comparison happens after the timers stop. Keep validation separate from timing.
 
 ```matlab
 root = pwd;
@@ -82,7 +77,7 @@ validate_type7(nc,fullfile(root,'reproduced'));
 test_mhw(true);
 ```
 
-For one thread, start a separate MATLAB session from `testing/netcdf`. Use the same public checkout as above. This writes `matlab_1_times.csv` alongside `matlab_times.csv`.
+To time only the MEX functions with one thread, start a separate MATLAB session from `testing/netcdf`. We use the same public checkout as above to check the results outside the timer. This writes `matlab_1_times.csv` alongside `matlab_times.csv`.
 
 ```sh
 export OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1
@@ -99,7 +94,7 @@ For [all eight comparisons](results/type7_legacy.csv) at 1 and 8 threads, the ev
 
 ## Python and R diagnostics
 
-The following checks used the same file and the same event settings as the main benchmark. Each full-grid check ran once, separately from the 72 timed trials. These timings are excluded from the medians above.
+The following checks used the same file and the same event settings as the main benchmark. Each full-grid check ran once, separately from the 57 timed trials. These timings are excluded from the medians above.
 
 | Full grid, 941 ocean cells | Seconds | Events |
 |---|---:|---:|
@@ -132,10 +127,10 @@ Rscript --vanilla scripts/r_paths.R run/tasman.nc diagnostics
 
 ## Measurement and validation
 
-- The MATLAB event-only timers include `ncread` for temperature and time. The original public release builds daily grids internally. `mex1` and `mex8` use the full detector with one and eight threads. `mex1c` and `mex8c` return events by cell. `pure7` and `mex7` switch to Type 7. The suffix `_1` marks the single-thread runs of `pure`, `old` and their variants, as well as `mex7_1`. The relative cost of the file read can be assessed from `read_s` and the median per-run difference `median_detection_s`.
+- The MATLAB event-only timers include `ncread` for temperature and time. The original public release builds daily grids internally. `mex1` and `mex8` use the full detector with one and eight threads. `mex1c` and `mex8c` return events by cell. For Type 7, `pure7` uses pure MATLAB and `mex7_1` and `mex7` use MEX with one and eight threads, respectively. The relative cost of the file read can be assessed from `read_s` and the median per-run difference `median_detection_s`.
 - [marine-extremes](https://github.com/Radianjayjay/marine-extremes) 0.2.4 uses the event catalogue only with `compat='standard'` or `compat='m_mhw'` and a separate process per Rayon thread count. [heatwave3](https://github.com/robwschlegel/heatwave3) 1.6.4 runs `ts2clm3` then `detect_event3` through the Python interface. This includes writing the climatology and event NetCDF files with compression off. Optional pandas conversion is timed separately as `pandas_extra_s`.
 - [heatwaveR](https://github.com/robwschlegel/heatwaveR/tree/e0ae30dc48f3eee1e25190e97916a2223126f714) 1.0.0 uses sequential `ts2clm` and `detect_event(categories=TRUE)`. [Oliver's original module](https://github.com/ecjoliver/marineHeatWaves/blob/d7292bf08ade0af213fa760b0d7e4adfe5f52894/marineHeatWaves.py) runs once per wet cell with `alternateClimatology` retaining five available shoulder days. A warning occurred in the original decline-rate calculation. Decline rates are outside the comparisons.
 - All packages retain native calendar and interpolation rules, with optional rounding disabled in the heatwave packages. MATLAB Type 5 and Type 7 both retain inclusive comparisons. A matching event has the same cell, start and end. Event and grid-day Jaccard percentages are intersection divided by union. Peak and category differences are evaluated only on matching events. Matching on this input does not imply universal equivalence.
 - `full_outputs.csv` compares the original public output objects from pure MATLAB and full MEX using `isequaln`, including all ten catalogue fields, C, Q, A, K and the cache. Both directions of cache reuse are also asserted. `test_mhw(true)` checks the default path against the frozen original for both warm and cold events.
-- Apple M4, 10 cores, 16 GiB, macOS 15.3. MATLAB R2020a Update 8 and R 4.2.3 were x86_64 under Rosetta, Python 3.12.16 was arm64. MATLAB reported a computational thread limit of 10 by default and 1 with `-singleCompThread`. R used ncdf4 1.19, data.table 1.14.2 with one thread and Rcpp 1.0.9. PYGRID used NumPy 2.3.5, pandas 2.2.3, netCDF4 1.7.6, cftime 1.6.7, SciPy 1.16.3, xarray 2025.6.1, h5py 3.16.0 and pyarrow 20.0.0. PYOLIVER used NumPy 1.26.4 for compatibility and the unmodified original module on PYTHONPATH.
+- Apple M4, 10 cores, 16 GiB, macOS 15.3. MATLAB R2020a Update 8 and R 4.2.3 were x86_64 under Rosetta, Python 3.12.16 was arm64. R used ncdf4 1.19, data.table 1.14.2 with one thread and Rcpp 1.0.9. PYGRID used NumPy 2.3.5, pandas 2.2.3, netCDF4 1.7.6, cftime 1.6.7, SciPy 1.16.3, xarray 2025.6.1, h5py 3.16.0 and pyarrow 20.0.0. PYOLIVER used NumPy 1.26.4 for compatibility and the unmodified original module on PYTHONPATH.
 - Framework startup, compilation, validation, explicit exports to CSV and warm-up calls are excluded. OS file caches were left enabled. The MATLAB timing sessions ran sequentially. Some Oliver measurements overlapped development builds and validation. System load varied. Inspect the raw runs before interpreting small differences. These measurements apply to one grid and these APIs.

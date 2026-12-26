@@ -1,8 +1,8 @@
 function bench_matlab(nc,dest,dev,legacy,runs,threads)
 %BENCH_MATLAB Time a single native event output from the same NetCDF.
 % Use absolute paths. legacy is the public checkout at 1341beb.
-% Run once with MATLAB's default settings and once with -singleCompThread
-% and threads=1. The two runs write separate files in the same folder.
+% The regular run times pure MATLAB and 8-thread MEX. For the MEX-only
+% comparison use -singleCompThread and threads=1 in a separate session.
 if ~exist(dest,'dir'), mkdir(dest); end
 if nargin<5, runs=3; end
 if nargin<6, threads=8; end
@@ -27,22 +27,29 @@ assert(strcmp(which('detect'),fullfile(core,'detect.m')));
 assert(strcmp(which('detectc'),fullfile(core,'detectc.m')));
 assert(strcmp(which('detect_mex'),fullfile(core,'detect_mex.m')));
 assert(strcmp(which('detectc_mex'),fullfile(core,'detectc_mex.m')));
-fprintf('MATLAB %s %s. Default computational threads: %d\n',version,computer,maxNumCompThreads);
+fprintf('MATLAB %s %s. MEX threads: %d\n',version,computer,threads);
 dates={datenum(1982,1,1),datenum(2005,12,31),datenum(1993,1,1),datenum(2016,12,31)};
-if threads==1
-    ids={'old_1','oldc_1','pure_1','purec_1','mex1','mex1c','pure7_1','mex7_1'};
-    logfile=fullfile(dest,'matlab_1_times.csv');
-else
-    ids={'old','oldc','pure','purec','mex8','mex8c','pure7','mex7'};
-    logfile=fullfile(dest,'matlab_times.csv');
-end
-fns={@legacy_detect,@legacy_detectc,@detect,@detectc,@detect_mex,@detectc_mex,@detect,@detect_mex};
 native={'NumThreads',threads};
 python={'percentile','python'};
-options={{},{},{},{},native,native,python,[python native]};
 [a,t]=loadnc(nc);
 assert(isequal(size(a),[32,32,12784]) && nnz(~isnan(a(:,:,1)))==941);
 assert(t(1)==dates{1} && t(end)==dates{4} && all(diff(t)==1));
+if threads==1
+    ids={'mex1','mex1c','mex7_1'};
+    fns={@detect_mex,@detectc_mex,@detect_mex};
+    options={native,native,[python native]};
+    % Only use the MATLAB catalogues as references outside the timers.
+    ref=sortrows(table2array(legacy_detect(a,t,dates{:})),[8 9 1 2]);
+    ref7=sortrows(table2array(detect(a,t,dates{:},python{:})),[8 9 1 2]);
+    step=1;
+    logfile=fullfile(dest,'matlab_1_times.csv');
+else
+    ids={'old','oldc','pure','purec','mex8','mex8c','pure7','mex7'};
+    fns={@legacy_detect,@legacy_detectc,@detect,@detectc,@detect_mex,@detectc_mex,@detect,@detect_mex};
+    options={{},{},{},{},native,native,python,[python native]};
+    step=3;
+    logfile=fullfile(dest,'matlab_times.csv');
+end
 % Warm each entry point on a spatial subset of the same NetCDF.
 for k=1:numel(ids)
     fn=fns{k}; opts=options{k};
@@ -54,8 +61,8 @@ f=fopen(logfile,'w');
 fprintf(f,'method,run,seconds,events,read_s,equal_all_10_to_old\n');
 fclose(f);
 for r=1:runs
-    % Vary the order between passes. Evaluate the old table first on pass 1.
-    order=circshift(1:numel(ids),[0,-3*(r-1)]);
+    % Vary the order between passes.
+    order=circshift(1:numel(ids),[0,-step*(r-1)]);
     for k=order
         fn=fns{k}; opts=options{k}; tag=ids{k};
         start=tic;
@@ -69,12 +76,13 @@ for r=1:runs
             m=table2array(e);
         end
         m=sortrows(m,[8 9 1 2]);
-        if k==1 && r==1, ref=m; end
+        if r==1 && strcmp(tag,'old'), ref=m; end
+        if r==1 && strcmp(tag,'pure7'), ref7=m; end
         exact=isequaln(m,ref);
         if ~any(strcmp('percentile',opts(1:2:end)))
             assert(exact,'MATLAB default conventions changed');
-        elseif k==numel(ids)
-            assert(isequaln(m,checks{numel(ids)-1}),'Type 7 mismatch');
+        else
+            assert(isequaln(m,ref7),'Type 7 mismatch');
         end
         if r==1
             checks{k}=m; %#ok<AGROW>
