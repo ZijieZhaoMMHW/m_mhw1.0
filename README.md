@@ -4,7 +4,7 @@
 
 Detect marine heatwaves (MHWs) and marine cold spells (MCSs) in daily temperature records, from one site to a spatial grid. Both versions use the same calendar, event definitions and output formats.
 
-[Quick start](examples/quick_start.md) · [Examples](#examples-and-analysis) · [Detection options and outputs](docs/detection.md) · [Percentile options](#percentile-options) · [Performance and accuracy](#performance-and-accuracy) · [Change history](docs/Changing_History.md)
+[Quick start](examples/quick_start.md) · [Examples](#examples-and-analysis) · [Global OISST on HPC3](#global-marine-heatwave-detection-on-uci-hpc3) · [Detection options and outputs](docs/detection.md) · [Percentile options](#percentile-options) · [Performance and accuracy](#performance-and-accuracy) · [Change history](docs/Changing_History.md)
 
 Here we detected **70,097 MHWs** with **`detect_mex`** in **0.5515 s on one thread** and **0.2131 s on eight threads**, including the NetCDF read. With the same Type 5 percentile on the Tasmanian grid, the eight-thread MEX was **5.94×** as fast as pure MATLAB **`detect`** and **31.63×** as fast as the original [m_mhw1.0](https://github.com/ZijieZhaoMMHW/m_mhw1.0/tree/1341beb7f2a9fc1dbb9c0b2977a9c21be27ecd9c) `detect`.
 
@@ -13,6 +13,8 @@ Here we detected **70,097 MHWs** with **`detect_mex`** in **0.5515 s on one thre
 We timed all methods on the same 941 ocean cells on an Apple M4. Percentile rules, thread counts and file outputs vary. Some of Oliver’s runs overlapped other work. See the [timings and event comparisons](#performance-and-accuracy) and [independent Python and R checks](#independent-checks-on-python-and-r).
 
 [marine-extremes](https://github.com/Radianjayjay/marine-extremes) · [heatwave3](https://github.com/robwschlegel/heatwave3) · [m_mhw1.0](https://github.com/ZijieZhaoMMHW/m_mhw1.0/tree/1341beb7f2a9fc1dbb9c0b2977a9c21be27ecd9c) · [marineHeatWaves](https://github.com/ecjoliver/marineHeatWaves) · [heatwaveR](https://github.com/robwschlegel/heatwaveR)
+
+How long does it take to detect MHWs in the global ocean? Have a look at our [global OISST example on UCI HPC3](#global-marine-heatwave-detection-on-uci-hpc3).
 
 ## Choose a version
 
@@ -34,7 +36,7 @@ The [sample SST](data) covers eastern Tasmania (147–155°E, 45–37°S) from 1
 
 ### Choose the detector in an example
 
-Each of the seven detection examples has one script. Leave one assignment active at the top and run the script from the beginning. For C++ MEX, [build it once](#build-and-verify-the-mex-version), then comment out the first assignment and uncomment the second. All subsequent calls use the selected function, including calls that reuse a baseline.
+Each of the seven local detection examples has one script. Leave one assignment active at the top and run the script from the beginning. For C++ MEX, [build it once](#build-and-verify-the-mex-version), then comment out the first assignment and uncomment the second. All subsequent calls use the selected function, including calls that reuse a baseline.
 
 ```matlab
 detector = @detect;       % Pure MATLAB (default)
@@ -92,7 +94,7 @@ MHW_cell = detectc_mex(sst,t,dates{:},'NumThreads',1);
 mhw_ts = detects_mex(sst,t,dates{:},'NumThreads',1);
 ```
 
-Use any integer from 1 to 8. We can change the number of threads between calls without recompiling. For a one-CPU job, start MATLAB with `-singleCompThread` as well. See [running several jobs](docs/detection.md#running-several-jobs) for spatial subsets and baseline reuse.
+Use any integer from 1 to 8. We can change the number of threads between calls without recompiling. For a one-CPU job, start MATLAB with `-singleCompThread` as well. See [running several jobs](docs/detection.md#running-several-jobs) for spatial subsets and baseline reuse. In the [global example](examples/global_mhw_hpc/README.md) we compare 64 tasks using one CPU each with eight tasks using eight CPUs each.
 
 ## Percentile options
 
@@ -170,15 +172,32 @@ These timings describe the tested workflows on a 10-core Apple M4 with 16 GiB RA
 
 [Reproduction instructions](testing/netcdf/README.md) · [All 57 trials](testing/netcdf/results/runs.csv) · [Event matches](testing/netcdf/results/event_overlap.csv) · [Python and R diagnostics](testing/netcdf/README.md#python-and-r-diagnostics)
 
+## Global marine heatwave detection on UCI HPC3
+
+Here we detected **65,769,177 MHWs at 691,150 ocean grid points** using daily 0.25° OISST. We detected MHWs from **1982 to 2023** using **1982 to 2012** for the climatology and threshold. How long did this take with 64 CPUs?
+
+| Function | Tasks × CPUs per task | Elapsed time (s) | MHWs |
+|---|---:|---:|---:|
+| **`detect_mex`** (8 threads) | 8 × 8 | **95.932** | 65,769,177 |
+| **`detect_mex`** (1 thread) | 64 × 1 | **106.634** | 65,769,177 |
+| **`detect`** | 64 × 1 | **113.122** | 65,769,177 |
+
+All three runs matched by grid point, onset, end, duration, peak intensity and category. Both MEX runs agreed exactly on all ten fields. Three intensity statistics differed slightly between MATLAB and MEX. The largest absolute difference in mean intensity was about 1.24 × 10⁻¹⁴ °C.
+
+We ran each method once on the same node. These times include MATLAB startup, reading the prepared blocks, detection and saving the events. We prepared the SST once in 249 s. See [how we submitted the jobs, compared all ten fields and plotted the results](examples/global_mhw_hpc/README.md).
+
+[![Global MHW frequency, duration, intensity and days from 1982 to 2023](figures/global_mhw.png)](examples/global_mhw_hpc/README.md)
+
 ## Examples and analysis
 
-Start with the [detector selection](#choose-the-detector-in-an-example) in the first section of each detection script. The timing example compares implementations in one run. The warming example uses an analytical model with a fixed threshold and needs no detector.
+Start with the [detector selection](#choose-the-detector-in-an-example) in the first section of each local detection script. The timing example compares implementations in one run. The warming example uses an analytical model with a fixed threshold and needs no detector.
 
 | Task | Walkthrough | MATLAB code |
 |---|---|---|
 | Choose a detector and reuse a baseline | [Quick start](examples/quick_start.md) | [quick_start.m](examples/quick_start.m) |
 | Detect both tails and plot events | [Tasmania](examples/an_example.md) | [an_example.m](examples/an_example.m) |
 | Compare the two versions | [Timing and validation](examples/mhw_efficiency.md) | [mhw_efficiency.m](examples/mhw_efficiency.m) |
+| Detect global MHWs with Slurm | [Global OISST on UCI HPC3](examples/global_mhw_hpc/README.md) | [global_mhw.m](examples/global_mhw_hpc/global_mhw.m) |
 | Assign events across year boundaries | [Annual attribution](examples/annual_attribution.md) | [annual_attribution.m](examples/annual_attribution.m) |
 | Analyse seasonality | [Monthly and seasonal metrics](examples/seasonality.md) | [seasonality.m](examples/seasonality.m) |
 | Analyse severity | [Event categories](examples/category_analysis.md) | [category_analysis.m](examples/category_analysis.m) |
@@ -193,7 +212,7 @@ Use [event_line](m_mhw/event_line.m) for site plots, [composites](m_mhw/composit
 ## Toolbox folders
 
 - [m_mhw](m_mhw) contains the MATLAB functions, the [private functions](m_mhw/private) and the [C++ source](m_mhw/src).
-- [examples](examples) contains the scripts and their corresponding tutorials. We use the SST files in [data](data) and show the results in [figures](figures).
+- [examples](examples) contains the scripts and their corresponding tutorials. We use the sample SST files in [data](data) for the local examples and show the results in [figures](figures). The HPC3 example reads global daily OISST from shared storage.
 - [docs](docs) contains the detection guide and change history. The regression tests and timing comparisons are in [testing](testing).
 
 ## Citation and licence

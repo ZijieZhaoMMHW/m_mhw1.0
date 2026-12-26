@@ -42,6 +42,7 @@ Fixing a small error in the function `mean_and_trend`
 
 Development version
 -------------------
+- Added a [global OISST example](../examples/global_mhw_hpc/README.md) on UCI HPC3. We detect MHWs from 1982 to 2023 using the 1982–2012 climatology and compare three ways of distributing the work across 64 CPUs.
 - Added [`NumThreads`](detection.md#running-several-jobs) to `detect_mex`, `detectc_mex` and `detects_mex`. The default is 8. Use `'NumThreads',1` for a single CPU per job. Added single-thread MEX runs to the [same-file comparison](../testing/netcdf/README.md).
 - Added [`detects` and `detects_mex`](detection.md#daily-intensity-without-an-event-table) for daily intensity without an event catalogue. One output returns `mhw_ts` directly. The original fourth output is retained. The optional fifth output now follows `detect` for both MHWs and MCSs. Rebuild the MEX after updating.
 - Moved the toolbox functions to [m_mhw](../m_mhw), the figures to [figures](../figures) and the tests to [testing](../testing). Run [setup_mhw](../setup_mhw.m) once per MATLAB session to use the toolbox and examples.

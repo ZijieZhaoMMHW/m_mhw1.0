@@ -99,6 +99,8 @@ Requesting B as output six materialises the daily arrays as well. BlockSize limi
 
 ## Running several jobs
 
+For a complete [global OISST example on UCI HPC3](../examples/global_mhw_hpc/README.md), see how we [submit the jobs](../examples/global_mhw_hpc/submit_jobs.sh), [detect MHWs](../examples/global_mhw_hpc/global_mhw.m) and [combine the results](../examples/global_mhw_hpc/merge_results.m). We use the same 1982–2012 baseline throughout the global grid.
+
 Here we split the grid into spatial blocks and use one CPU for each job. Each grid point has its complete daily temperature record. We use the same climatology and detection periods for all the jobs.
 
 ```matlab
