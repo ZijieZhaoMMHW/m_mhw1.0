@@ -38,7 +38,7 @@ The complete table covers [19 configurations](results/summary.csv) and [57 trial
 
 The [validation script](scripts/validate_netcdf.m) also checks `detects` and `detects_cpu` against the daily outputs of `detect` with 1 and 8 C++ threads for each combination of event mode and percentile rule. All 12 checks passed. The `series` rows in [full_outputs.csv](results/full_outputs.csv) leave the three catalogue fields blank. These checks run separately from the timings. We exclude both functions from the ranking because they skip the event catalogue and its statistics.
 
-To plot all configurations shown in the [toolbox README](../../README.md), run [plot_performance.m](scripts/plot_performance.m) in MATLAB. It reads [summary.csv](results/summary.csv) and saves the [figure](../../figures/netcdf_performance.png).
+To plot all configurations shown in the [toolbox README](../../README.md), run [plot_performance.m](scripts/plot_performance.m) in MATLAB. It reads [summary.csv](results/summary.csv) and saves the [full-resolution figure](../../figures/netcdf_performance.png) and the [README preview](../../figures/netcdf_performance_preview.png).
 
 ## Input
 
