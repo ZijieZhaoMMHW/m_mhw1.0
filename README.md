@@ -1,3 +1,5 @@
+<img src="figures/m_mhw_logo.png" align="right" width="96" alt="m_mhw logo">
+
 # m_mhw
 
 [![DOI](https://joss.theoj.org/papers/10.21105/joss.01124/status.svg)](https://doi.org/10.21105/joss.01124) [![Latest release](https://img.shields.io/github/v/release/ZijieZhaoMMHW/m_mhw1.0)](https://github.com/ZijieZhaoMMHW/m_mhw1.0/releases/latest)
