@@ -2,7 +2,7 @@
 
 # m_mhw
 
-[![DOI](https://joss.theoj.org/papers/10.21105/joss.01124/status.svg)](https://doi.org/10.21105/joss.01124) [![Latest release](https://img.shields.io/github/v/release/ZijieZhaoMMHW/m_mhw1.0)](https://github.com/ZijieZhaoMMHW/m_mhw1.0/releases/latest)
+[![DOI](https://joss.theoj.org/papers/10.21105/joss.01124/status.svg)](https://doi.org/10.21105/joss.01124) [![Latest release](https://img.shields.io/github/v/release/ZijieZhaoMMHW/m_mhw1.0)](https://github.com/ZijieZhaoMMHW/m_mhw1.0/releases/latest) [![MATLAB File Exchange](https://www.mathworks.com/matlabcentral/images/matlab-file-exchange.svg)](https://www.mathworks.com/matlabcentral/fileexchange/185672-m_mhw-marine-heatwaves-and-marine-cold-spells)
 
 > *This update to `m_mhw` was largely inspired by [heatwave3](https://github.com/robwschlegel/heatwave3) ([@robwschlegel](https://github.com/robwschlegel)) and [marine-extremes](https://github.com/Radianjayjay/marine-extremes) ([@Radianjayjay](https://github.com/Radianjayjay)). Thanks!!!*
 >
