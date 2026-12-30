@@ -2,6 +2,8 @@
 
 [![DOI](https://joss.theoj.org/papers/10.21105/joss.01124/status.svg)](https://doi.org/10.21105/joss.01124)
 
+After detecting marine heatwaves with `m_mhw`, use [**ExtremeTracker**](https://github.com/ZijieZhaoMMHW/ExtremeTracker) to follow them through space and time in MATLAB or Julia. This [MATLAB example](https://github.com/ZijieZhaoMMHW/ExtremeTracker/blob/main/examples/matlab/12_pacific.md) shows how two tracking methods group the same daily heatwave patches into different events.
+
 > *This update to `m_mhw` was largely inspired by [heatwave3](https://github.com/robwschlegel/heatwave3) ([@robwschlegel](https://github.com/robwschlegel)) and [marine-extremes](https://github.com/Radianjayjay/marine-extremes) ([@Radianjayjay](https://github.com/Radianjayjay)). Thanks!!!*
 >
 > **What’s new in `m_mhw`?**
