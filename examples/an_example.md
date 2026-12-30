@@ -305,7 +305,7 @@ From these plots, we could see that the oceanic region off eastern Tasmania is a
 More things....
 -------------
 
-For more examples and tutorial please contact zijiezhaomj@gmail.com.
+For more examples and tutorials, please contact <zijie.zhao@utas.edu.au>.
 
 Reference
 -------------

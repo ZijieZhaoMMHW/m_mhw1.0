@@ -268,7 +268,7 @@ It could be detected that the existence of MHWs in this region is always compani
 More things....
 -------------
 
-For more examples and tutorial please contact zijiezhaomj@gmail.com.
+For more examples and tutorials, please contact <zijie.zhao@utas.edu.au>.
 
 Reference
 -------------
