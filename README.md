@@ -17,15 +17,17 @@ Detect marine heatwaves (MHWs) and marine cold spells (MCSs) in daily temperatur
 
 [Download ZIP](https://github.com/ZijieZhaoMMHW/m_mhw1.0/archive/refs/heads/master.zip) · [Quick start](examples/quick_start.md) · **[Wiki](https://github.com/ZijieZhaoMMHW/m_mhw1.0/wiki)** · [Examples](#examples-and-analysis) · [Global OISST on HPC3](#global-marine-heatwave-detection-on-uci-hpc3) · [Detection options and outputs](docs/detection.md) · [Percentile options](#percentile-options) · [Performance and accuracy](#performance-and-accuracy) · [Change history](docs/Changing_History.md) · [Earlier version](#using-the-earlier-version)
 
-Here we detected **70,097 MHWs** with **`detect_cpu`** in **0.5515 s on one thread** and **0.2131 s on eight threads**, including the NetCDF read. With the same Type 5 percentile on the Tasmanian grid, **`detect_cpu`** with eight threads was **5.94×** as fast as pure MATLAB **`detect`** and **31.63×** as fast as the original [m_mhw1.0 (v1.0-legacy)](https://github.com/ZijieZhaoMMHW/m_mhw1.0/tree/v1.0-legacy) `detect`.
+Here we detected **70,097 MHWs** off eastern Tasmania with **`detect_cpu`** and eight threads. It took **0.0792 s** with the SST in memory and **0.1192 s** including the NetCDF read. With the same Type 5 percentile and including the read, this was **4.73×** as fast as pure MATLAB **`detect`** and **34.82×** as fast as the [original `detect`](https://github.com/ZijieZhaoMMHW/m_mhw1.0/tree/v1.0-legacy).
 
-![Median time and range of three runs on the same NetCDF file, from fastest to slowest. The current CPU and pure MATLAB functions are in bold.](figures/netcdf_performance_preview.png)
+![Computation and total elapsed time for 28 configurations, in order of median time including NetCDF input. Dots show medians and lines span the middle 50% of 20 runs.](figures/netcdf_20_runs_preview.png)
 
-[Performance and accuracy](#performance-and-accuracy) · [Full-resolution figure (PNG)](figures/netcdf_performance.png)
+[All 28 configurations](#performance-and-accuracy) · [Full-resolution figure](figures/netcdf_20_runs.png) · [560 timings](testing/netcdf/results/trials.csv) · [Event matches](testing/netcdf/results/matches.csv) · [Test environment](testing/netcdf/README.md#test-environment)
 
-We timed all methods on the same 941 ocean cells on an Apple M4. Percentile rules, thread counts and file outputs vary. Some of Oliver’s runs overlapped other work. See the [independent Python and R checks](#independent-checks-on-python-and-r).
+On **2 January 2027**, we ran the comparison on a MacBook Air with a 10-core Apple M4, 16 GiB of memory and macOS 15.3. We used the same NetCDF file on the internal SSD for all 941 ocean cells.
 
-[marine-extremes](https://github.com/Radianjayjay/marine-extremes) · [heatwave3](https://github.com/robwschlegel/heatwave3) · [m_mhw1.0 (v1.0-legacy)](https://github.com/ZijieZhaoMMHW/m_mhw1.0/tree/v1.0-legacy) · [marineHeatWaves](https://github.com/ecjoliver/marineHeatWaves) · [heatwaveR](https://github.com/robwschlegel/heatwaveR)
+Each dot shows the median of **20 runs** after warm-up. The lines span the 25th to 75th percentiles. We included the required NetCDF writes for [heatwave3](https://github.com/robwschlegel/heatwave3). [How we timed and checked the results](testing/netcdf/README.md)
+
+[m_mhw.jl](https://github.com/ZijieZhaoMMHW/m_mhw.jl) · [marine-extremes](https://github.com/Radianjayjay/marine-extremes) · [heatwave3](https://github.com/robwschlegel/heatwave3) · [m_mhw1.0 (v1.0-legacy)](https://github.com/ZijieZhaoMMHW/m_mhw1.0/tree/v1.0-legacy) · [marineHeatWaves](https://github.com/ecjoliver/marineHeatWaves) · [heatwaveR](https://github.com/robwschlegel/heatwaveR)
 
 ## Choose a version
 
@@ -137,61 +139,57 @@ On the Tasmanian grid, we [checked `detect_cpu` and `detectc_cpu` against the or
 
 ## Performance and accuracy
 
-Each run read the same `tasman.nc` (32 × 32 cells, 941 ocean cells, 12,784 daily SST fields from 1982–2016), computed a fresh 1982–2005 climatology and detected heatwaves in 1993–2016. We used P90, an 11-day sampling window, 31-day smoothing, a five-day minimum and a two-day maximum gap. After warm-up, we timed each workflow from opening the file to obtaining the event catalogue with categories.
+We used the same `tasman.nc` (32 × 32 grid points, 941 ocean cells, 12,784 days from 1982 to 2016). In each run we calculated the 1982–2005 climatology and threshold and detected MHWs in 1993–2016. We used P90, an 11-day sampling window, 31-day smoothing, a five-day minimum and a two-day maximum gap.
 
-We exclude `detects` and `detects_cpu` from the timings since they skip the event catalogue and its statistics.
+Here we compare **20 runs per configuration** after warm-up. The first time column starts with SST in memory. The second starts when we open the file. Both end with the event catalogue. We list the medians from fastest to slowest by total time. We exclude `detects` and `detects_cpu` since they skip the event statistics.
 
-We rank [all 19 configurations](testing/netcdf/README.md#observed-results) from fastest to slowest using the unrounded median. Bold names and times highlight the current `m_mhw` functions. In the figure, `m_mhw1.0 detect` and `m_mhw1.0 detectc` refer to [the earlier version](https://github.com/ZijieZhaoMMHW/m_mhw1.0/tree/v1.0-legacy). The [MATLAB script](testing/netcdf/scripts/plot_performance.m) plots the median and range of the three runs on a logarithmic time axis.
+| Implementation | Percentile or mode | Compute (s) | With file I/O (s) | MHWs |
+|---|---|---:|---:|---:|
+| [Julia](https://github.com/ZijieZhaoMMHW/m_mhw.jl) `detect_cpu` (8 threads) | Type 7 | 0.0780 | 0.1000 | 70,777 |
+| [Julia](https://github.com/ZijieZhaoMMHW/m_mhw.jl) `detect_cpu` (8 threads) | Type 5 | 0.0781 | 0.1004 | 70,097 |
+| [Julia](https://github.com/ZijieZhaoMMHW/m_mhw.jl) `detectc_cpu` (8 threads) | Type 5 | 0.0881 | 0.1101 | 70,097 |
+| **MATLAB + C++ `detectc_cpu` (8 threads)** | Type 5 | **0.0773** | **0.1170** | 70,097 |
+| **MATLAB + C++ `detect_cpu` (8 threads)** | Type 5 | **0.0792** | **0.1192** | 70,097 |
+| **MATLAB + C++ `detect_cpu` (8 threads)** | Type 7 | **0.0803** | **0.1202** | 70,777 |
+| [marine-extremes](https://github.com/Radianjayjay/marine-extremes) (8 threads) | `m_mhw` | 0.1109 | 0.1479 | 70,097 |
+| [marine-extremes](https://github.com/Radianjayjay/marine-extremes) (8 threads) | `standard` | 0.1111 | 0.1481 | 70,777 |
+| [marine-extremes](https://github.com/Radianjayjay/marine-extremes) (1 thread) | `m_mhw` | 0.3166 | 0.3538 | 70,097 |
+| [marine-extremes](https://github.com/Radianjayjay/marine-extremes) (1 thread) | `standard` | 0.3205 | 0.3575 | 70,777 |
+| [heatwave3](https://github.com/robwschlegel/heatwave3) (8 threads) | Gridded | 0.3074 | 0.3891 | 70,768 |
+| [Julia](https://github.com/ZijieZhaoMMHW/m_mhw.jl) `detect` | Type 5 | 0.4632 | 0.4854 | 70,097 |
+| [Julia](https://github.com/ZijieZhaoMMHW/m_mhw.jl) `detect_cpu` (1 thread) | Type 5 | 0.4640 | 0.4860 | 70,097 |
+| [Julia](https://github.com/ZijieZhaoMMHW/m_mhw.jl) `detect` | Type 7 | 0.4665 | 0.4883 | 70,777 |
+| [Julia](https://github.com/ZijieZhaoMMHW/m_mhw.jl) `detect_cpu` (1 thread) | Type 7 | 0.4662 | 0.4887 | 70,777 |
+| [Julia](https://github.com/ZijieZhaoMMHW/m_mhw.jl) `detectc_cpu` (1 thread) | Type 5 | 0.4746 | 0.4964 | 70,097 |
+| [Julia](https://github.com/ZijieZhaoMMHW/m_mhw.jl) `detectc` | Type 5 | 0.4743 | 0.4964 | 70,097 |
+| **MATLAB + C++ `detectc_cpu` (1 thread)** | Type 5 | **0.4764** | **0.5282** | 70,097 |
+| **MATLAB + C++ `detect_cpu` (1 thread)** | Type 7 | **0.4795** | **0.5310** | 70,777 |
+| **MATLAB + C++ `detect_cpu` (1 thread)** | Type 5 | **0.4802** | **0.5312** | 70,097 |
+| **Pure MATLAB `detect`** | Type 5 | **0.5223** | **0.5633** | 70,097 |
+| **Pure MATLAB `detectc`** | Type 5 | **0.5255** | **0.5699** | 70,097 |
+| **Pure MATLAB `detect`** | Type 7 | **0.5920** | **0.6327** | 70,777 |
+| [heatwave3](https://github.com/robwschlegel/heatwave3) (1 thread) | Gridded | 2.1348 | 2.1888 | 70,768 |
+| [Original MATLAB](https://github.com/ZijieZhaoMMHW/m_mhw1.0/tree/v1.0-legacy) `detectc` | Type 5 | 3.9524 | 3.9917 | 70,097 |
+| [Original MATLAB](https://github.com/ZijieZhaoMMHW/m_mhw1.0/tree/v1.0-legacy) `detect` | Type 5 | 4.1083 | 4.1505 | 70,097 |
+| Oliver’s [marineHeatWaves](https://github.com/ecjoliver/marineHeatWaves) | Per cell | 86.1181 | 86.2001 | 70,777 |
+| [heatwaveR](https://github.com/robwschlegel/heatwaveR) | Per cell | 116.5360 | 116.6080 | 70,768 |
 
-Here we use `'NumThreads',1` and `'NumThreads',8` for **`detect_cpu`** and **`detectc_cpu`**. We repeated the MATLAB measurements, including the original release, and kept the previous Python and R measurements on the same file.
+We timed the in-memory and file calls separately for [marine-extremes](https://github.com/Radianjayjay/marine-extremes) and [heatwave3](https://github.com/robwschlegel/heatwave3). For heatwave3 we used its C++ grid functions in memory. The file workflow includes writing the climatology and events. MATLAB R2020a and R 4.2.3 ran under Rosetta. Julia 1.12.3 and Python 3.12.16 ran natively.
 
-| Implementation | Percentile or mode | Median of 3 runs (s) | Heatwaves |
-|---|---|---:|---:|
-| [marine-extremes](https://github.com/Radianjayjay/marine-extremes) (8 threads) | `standard` | 0.1605 | 70,777 |
-| [marine-extremes](https://github.com/Radianjayjay/marine-extremes) (8 threads) | `m_mhw` | 0.1948 | 70,097 |
-| **`detectc_cpu` (8 threads)** | Type 5 | **0.2084** | 70,097 |
-| **`detect_cpu` (8 threads)** | Type 7 | **0.2131** | 70,777 |
-| **`detect_cpu` (8 threads)** | Type 5 | **0.2131** | 70,097 |
-| [marine-extremes](https://github.com/Radianjayjay/marine-extremes) (1 thread) | `standard` | 0.3702 | 70,777 |
-| [heatwave3](https://github.com/robwschlegel/heatwave3) (8 threads) | Gridded, includes NetCDF writes | 0.4367 | 70,768 |
-| [marine-extremes](https://github.com/Radianjayjay/marine-extremes) (1 thread) | `m_mhw` | 0.4814 | 70,097 |
-| **`detectc_cpu` (1 thread)** | Type 5 | **0.5463** | 70,097 |
-| **`detect_cpu` (1 thread)** | Type 5 | **0.5515** | 70,097 |
-| **`detect_cpu` (1 thread)** | Type 7 | **0.5677** | 70,777 |
-| **Pure MATLAB `detectc`** | Type 5 | **1.1681** | 70,097 |
-| **Pure MATLAB `detect`** | Type 5 | **1.2654** | 70,097 |
-| **Pure MATLAB `detect`** | Type 7 | **1.4468** | 70,777 |
-| [heatwave3](https://github.com/robwschlegel/heatwave3) (1 thread) | Gridded, includes NetCDF writes | 2.2811 | 70,768 |
-| Original [m_mhw1.0 (v1.0-legacy)](https://github.com/ZijieZhaoMMHW/m_mhw1.0/tree/v1.0-legacy) `detectc` | Type 5 | 6.5398 | 70,097 |
-| Original [m_mhw1.0 (v1.0-legacy)](https://github.com/ZijieZhaoMMHW/m_mhw1.0/tree/v1.0-legacy) `detect` | Type 5 | 6.7409 | 70,097 |
-| Oliver's [marineHeatWaves](https://github.com/ecjoliver/marineHeatWaves) | One call per ocean cell | 128.8643¹ | 70,777 |
-| [heatwaveR](https://github.com/robwschlegel/heatwaveR) | One call per ocean cell | 131.2070 | 70,768 |
-
-¹ Oliver's three runs varied from 87.35 to 154.04 s. Some overlapped development builds and validation. The same script took **87.00 s** in a separate run.
+[How we timed each method](testing/netcdf/README.md#measurement-and-validation) · [Summary and quartiles](testing/netcdf/results/ranking.csv) · [All 560 trials](testing/netcdf/results/trials.csv) · [Pairwise comparisons](testing/netcdf/results/matches.csv) · [Ten event fields](testing/netcdf/results/full10.csv)
 
 ### Agreement between catalogues
 
-- With MATLAB R2020a on our Mac, pure MATLAB and the CPU version matched exactly on [all six outputs](testing/netcdf/results/full_outputs.csv) across 24 combinations of C++ thread count (1 or 8), percentile rule, output layout and event selection (warm, cold or both). All 12 additional checks of `detects_cpu` also matched the daily outputs of `detect`.
-- Type 7 matched all 70,777 heatwaves from Oliver's [marineHeatWaves](https://github.com/ecjoliver/marineHeatWaves) by cell, onset, end and category. The largest absolute peak intensity difference was below 2 × 10⁻¹⁴ °C.
-- Changing from Type 5 to Type 7 changed which events qualified. The two catalogues shared 64,817 heatwaves with identical cells and dates. The corresponding [marine-extremes](https://github.com/Radianjayjay/marine-extremes) modes matched all cell and date pairs for each rule.
-- [heatwaveR](https://github.com/robwschlegel/heatwaveR) and [heatwave3](https://github.com/robwschlegel/heatwave3) agreed on all 70,768 heatwaves by cell, dates and category. Of these, 70,394 matched Oliver's results by cell and dates.
+- For the same percentile rule, the MATLAB and Julia catalogues agreed exactly in [all ten event fields](testing/netcdf/results/full10.csv). We checked the original double-precision values before exporting them to CSV.
+- Type 5 gave **70,097 MHWs** and Type 7 gave **70,777 MHWs**. The two catalogues shared **64,817** events with the same grid point, onset and end. [marine-extremes](https://github.com/Radianjayjay/marine-extremes) reproduced the Type 5 results with `m_mhw` and the Type 7 results with `standard` for dates, duration and category.
+- With Type 7 we matched **all 70,777** events from Oliver’s [marineHeatWaves](https://github.com/ecjoliver/marineHeatWaves) by grid point, dates, duration and category. The largest difference in peak intensity was below 2 × 10⁻¹⁴ °C.
+- [heatwaveR](https://github.com/robwschlegel/heatwaveR) and [heatwave3](https://github.com/robwschlegel/heatwave3) agreed on **70,768 MHWs** by grid point, dates, duration and category. Of these, **70,394** matched Oliver’s results by grid point and dates. Among the matches, 48 categories differed and the largest difference in peak intensity was 0.00433 °C.
+
+In a separate check on our Mac, pure MATLAB and the CPU version matched exactly on [all six outputs](testing/netcdf/results/full_outputs.csv) across 24 combinations of thread count, percentile rule, output layout and event selection. All 12 checks of `detects_cpu` also matched the daily outputs of `detect`.
 
 ### Independent checks on Python and R
 
-We reran each of the following configurations **once** on the full grid, separately from the three-run benchmark. Both packages read the file once and processed 941 time series sequentially.
-
-| Configuration | Time (s) | Heatwaves |
-|---|---:|---:|
-| Oliver's [marineHeatWaves](https://github.com/ecjoliver/marineHeatWaves), time converted to an ordinary integer array | 77.09 | 70,777 |
-| Oliver's [marineHeatWaves](https://github.com/ecjoliver/marineHeatWaves), time as read from NetCDF | 87.00 | 70,777 |
-| [heatwaveR](https://github.com/robwschlegel/heatwaveR), `ts2clm` and `detect_event` with categories | 131.56 | 70,768 |
-
-- **Python.** With no missing dates, converting only the time coordinate to a NumPy integer array reduced elapsed time by 11.4% and preserved every exported event field. In a 48-cell sample, repeated calendar calculations for the baseline and detection periods took 72.3% of the original runtime.
-- **R.** Across all 941 cells, reading and locating ocean cells took 0.073 s, `ts2clm` took 75.17 s and detection with categories took 55.53 s. On 48 cells, heatwaveR's `ts2clm3` and `detect_event3` with separate classification took 4.75 s versus 6.41 s for the classic functions. All 3,594 event dates and categories matched. This test used the functions in [heatwaveR](https://github.com/robwschlegel/heatwaveR). We tested the [heatwave3](https://github.com/robwschlegel/heatwave3) package separately.
-
-These timings describe the tested workflows on a 10-core Apple M4 with 16 GiB RAM. MATLAB R2020a and R 4.2.3 ran under Rosetta, while Python 3.12.16 ran natively. Thread counts, output costs and detection conventions differ across packages. The results apply to this dataset and machine.
-
-[Reproduction instructions](testing/netcdf/README.md) · [All 57 trials](testing/netcdf/results/runs.csv) · [Event matches](testing/netcdf/results/event_overlap.csv) · [Python and R diagnostics](testing/netcdf/README.md#python-and-r-diagnostics)
+Oliver’s [marineHeatWaves](https://github.com/ecjoliver/marineHeatWaves) and [heatwaveR](https://github.com/robwschlegel/heatwaveR) processed the 941 ocean cells one at a time. Reading and preparing the input took **0.083 s** and **0.070 s**, respectively, less than 0.1% of the total time for either workflow. See the [separate calendar and classification checks](testing/netcdf/previous.md#python-and-r-diagnostics) for more details.
 
 ## Global marine heatwave detection on UCI HPC3
 
